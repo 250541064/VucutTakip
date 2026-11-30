@@ -1,0 +1,75 @@
+using VucutTakip.Business.Hesaplayicilar;
+using VucutTakip.Business.Modeller;
+using VucutTakip.Entities.Entities;
+
+namespace VucutTakip.Business.Servisler
+{
+    /// <summary>Ölçüm, hedef ve öğün verilerini birleştirerek özet/analiz üretir.</summary>
+    public class AnalizServisi
+    {
+        private readonly OlcumServisi _olcumServisi = new();
+        private readonly HedefServisi _hedefServisi = new();
+        private readonly OgunKaydiServisi _ogunServisi = new();
+
+        // Arayüz tipinde alan: hangi formülün kullanılacağı dışarıdan değiştirilebilir
+        public IBmrHesaplayici BmrHesaplayici { get; set; } = new MifflinStJeorHesaplayici();
+
+        public static List<IBmrHesaplayici> Formuller { get; } = new()
+        {
+            new MifflinStJeorHesaplayici(),
+            new HarrisBenedictHesaplayici()
+        };
+
+        public VucutDurumu DurumGetir(Kullanici kullanici)
+        {
+            var son = _olcumServisi.SonOlcum(kullanici.Id);
+            var hedef = _hedefServisi.AktifHedef(kullanici.Id);
+
+            if (son == null)
+                return new VucutDurumu { OlcumVar = false, HedefKilo = hedef?.HedefKiloKg };
+
+            decimal bki = VucutHesaplari.Bki(son.KiloKg, kullanici.BoyCm);
+            decimal bmr = BmrHesaplayici.Hesapla(kullanici, son.KiloKg);
+            decimal ihtiyac = VucutHesaplari.GunlukEnerjiIhtiyaci(bmr, kullanici.AktiviteSeviyesi);
+
+            return new VucutDurumu
+            {
+                OlcumVar = true,
+                SonKilo = son.KiloKg,
+                SonOlcumTarihi = son.Tarih,
+                Bki = bki,
+                BkiSinifi = VucutHesaplari.BkiSinifi(bki),
+                Bmr = bmr,
+                BmrFormulu = BmrHesaplayici.FormulAdi,
+                GunlukIhtiyac = ihtiyac,
+                HedefKalori = VucutHesaplari.HedefeGoreKalori(ihtiyac, hedef?.HedefTuru),
+                HedefKilo = hedef?.HedefKiloKg
+            };
+        }
+
+        public GunlukBeslenmeOzeti GunlukOzet(Kullanici kullanici, DateTime tarih)
+        {
+            var kayitlar = _ogunServisi.Gunluk(kullanici.Id, tarih);
+            var durum = DurumGetir(kullanici);
+
+            return new GunlukBeslenmeOzeti
+            {
+                Tarih = tarih.Date,
+                ToplamKalori = kayitlar.Sum(k => k.Kalori),
+                Protein = kayitlar.Sum(k => k.Protein),
+                Karbonhidrat = kayitlar.Sum(k => k.Karbonhidrat),
+                Yag = kayitlar.Sum(k => k.Yag),
+                HedefKalori = durum.HedefKalori,
+                KayitSayisi = kayitlar.Count
+            };
+        }
+
+        /// <summary>Tarih aralığındaki her gün için kalori toplamı (grafik için).</summary>
+        public Dictionary<DateTime, decimal> GunlukKaloriSerisi(int kullaniciId, DateTime baslangic, DateTime bitis)
+        {
+            var kayitlar = _ogunServisi.TarihAraligi(kullaniciId, baslangic, bitis);
+            return kayitlar.GroupBy(k => k.Tarih.Date)
+                           .ToDictionary(g => g.Key, g => g.Sum(k => k.Kalori));
+        }
+    }
+}
