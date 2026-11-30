@@ -14,4 +14,10 @@
     <ProjectReference Include="..\VucutTakip.Business\VucutTakip.Business.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Gizli ayar dosyası: repoya yüklenmez (.gitignore), çalışma klasörüne kopyalanır -->
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('appsettings.json')" />
+    <None Update="appsettings.example.json" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+
 </Project>
