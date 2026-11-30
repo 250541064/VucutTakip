@@ -1,0 +1,43 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.0.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VucutTakip.Entities", "VucutTakip.Entities\VucutTakip.Entities.csproj", "{C0E996A5-0B5C-594C-B5D5-BE92BBE264F6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VucutTakip.DataAccess", "VucutTakip.DataAccess\VucutTakip.DataAccess.csproj", "{5E1664D4-5F47-51FC-A6EC-3FFDD4664723}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VucutTakip.Business", "VucutTakip.Business\VucutTakip.Business.csproj", "{815EF534-42A6-5A0C-95D9-FAB74DB6333E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VucutTakip.UI", "VucutTakip.UI\VucutTakip.UI.csproj", "{6CA180F5-A55A-53C7-A586-1220E6325C81}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C0E996A5-0B5C-594C-B5D5-BE92BBE264F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C0E996A5-0B5C-594C-B5D5-BE92BBE264F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C0E996A5-0B5C-594C-B5D5-BE92BBE264F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C0E996A5-0B5C-594C-B5D5-BE92BBE264F6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5E1664D4-5F47-51FC-A6EC-3FFDD4664723}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5E1664D4-5F47-51FC-A6EC-3FFDD4664723}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5E1664D4-5F47-51FC-A6EC-3FFDD4664723}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5E1664D4-5F47-51FC-A6EC-3FFDD4664723}.Release|Any CPU.Build.0 = Release|Any CPU
+		{815EF534-42A6-5A0C-95D9-FAB74DB6333E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{815EF534-42A6-5A0C-95D9-FAB74DB6333E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{815EF534-42A6-5A0C-95D9-FAB74DB6333E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{815EF534-42A6-5A0C-95D9-FAB74DB6333E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6CA180F5-A55A-53C7-A586-1220E6325C81}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6CA180F5-A55A-53C7-A586-1220E6325C81}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6CA180F5-A55A-53C7-A586-1220E6325C81}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6CA180F5-A55A-53C7-A586-1220E6325C81}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {D92FD5BE-80EE-55EA-A57A-757A88DFAE08}
+	EndGlobalSection
+EndGlobal
