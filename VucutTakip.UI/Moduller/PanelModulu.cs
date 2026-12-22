@@ -23,6 +23,7 @@ namespace VucutTakip.UI.Moduller
         private readonly LabelControl _kaloriMetni = new();
         private readonly ComboBoxEdit _formulSecici = new();
         private readonly LabelControl _baslik = new();
+        private readonly LabelControl _uyari = new() { Dock = DockStyle.Top, AutoSizeMode = LabelAutoSizeMode.Vertical, Padding = new Padding(2, 8, 2, 0) };
 
         public override string Baslik => "Özet Panel";
 
@@ -42,8 +43,8 @@ namespace VucutTakip.UI.Moduller
             _formulSecici.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             _formulSecici.SelectedIndexChanged += (_, _) =>
             {
-                // Çok biçimlilik: servis hangi formül sınıfı verilirse onunla hesaplar
-                _analiz.BmrHesaplayici = (IBmrHesaplayici)_formulSecici.SelectedItem;
+                // Çok biçimlilik: servis hangi formül sınıfı verilirse onunla hesaplar (bütün ekranlarda geçerli)
+                HesapAyarlari.BmrHesaplayici = (IBmrHesaplayici)_formulSecici.SelectedItem;
                 Yukle(Kullanici);
             };
             ust.Controls.AddRange(new Control[] { _baslik, formulEtiketi, _formulSecici });
@@ -73,6 +74,7 @@ namespace VucutTakip.UI.Moduller
             });
 
             Controls.Add(kartlar);
+            Controls.Add(_uyari);
             Controls.Add(kaloriPaneli);
             Controls.Add(ust);
         }
@@ -85,13 +87,17 @@ namespace VucutTakip.UI.Moduller
             var durum = _analiz.DurumGetir(Kullanici);
             var bugun = _analiz.GunlukOzet(Kullanici, DateTime.Today);
 
+            _uyari.Text = durum.KaloriUyarisi;
+            _uyari.Visible = durum.KaloriUyarisi != null;
+            _uyari.Appearance.ForeColor = Color.Firebrick;
+
             if (durum.OlcumVar)
             {
                 _kartKilo.Ayarla($"{durum.SonKilo:0.0} kg", $"Ölçüm: {durum.SonOlcumTarihi:dd.MM.yyyy}");
                 _kartBki.Ayarla($"{durum.Bki:0.0}", durum.BkiSinifi, BkiRengi(durum.Bki));
                 _kartBmr.Ayarla($"{durum.Bmr:0} kcal", durum.BmrFormulu);
                 _kartIhtiyac.Ayarla($"{durum.GunlukIhtiyac:0} kcal", "BMR × aktivite katsayısı");
-                _kartHedefKalori.Ayarla($"{durum.HedefKalori:0} kcal", "Aktif hedefe göre ayarlandı");
+                _kartHedefKalori.Ayarla($"{durum.HedefKalori:0} kcal", durum.KaloriAciklamasi);
             }
             else
             {

@@ -6,6 +6,7 @@ using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
 using DevExpress.XtraLayout;
+using VucutTakip.Business.Modeller;
 using VucutTakip.Business.Servisler;
 using VucutTakip.Entities.Entities;
 using VucutTakip.Entities.Enums;
@@ -30,7 +31,7 @@ namespace VucutTakip.UI.Moduller
         private readonly SpinEdit _spnHedefKilo = new();
         private readonly DateEdit _dtBaslangic = new();
         private readonly DateEdit _dtBitis = new();
-        private readonly CheckEdit _chkAktif = new() { Text = "Aktif hedef (aynı anda tek hedef aktif olur)" };
+        private readonly ImageComboBoxEdit _cmbDurum = new();
         private readonly SimpleButton _btnYeni = new() { Text = "Yeni hedef" };
         private readonly SimpleButton _btnKaydet = new() { Text = "Kaydet" };
         private readonly SimpleButton _btnSil = new() { Text = "Sil" };
@@ -40,7 +41,9 @@ namespace VucutTakip.UI.Moduller
         private readonly ProgressBarControl _ilerlemeCubugu = new() { Dock = DockStyle.Top, Height = 28 };
         private readonly LabelControl _lblIlerleme = new();
 
+        private readonly FormTakipcisi _takip;
         private int _duzenlenenId;
+        private int _yuklenenKullaniciId;
 
         public override string Baslik => "Hedefler";
 
@@ -48,6 +51,8 @@ namespace VucutTakip.UI.Moduller
         {
             _gorunum = new GridView(_grid);
             _grid.MainView = _gorunum;
+            _takip = new FormTakipcisi(_gorunum, SecileniFormaAktar,
+                _cmbTur, _spnHedefKilo, _dtBaslangic, _dtBitis, _cmbDurum);
             GridHazirla();
 
             var sag = new PanelControl { Dock = DockStyle.Right, Width = 380, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
@@ -68,8 +73,8 @@ namespace VucutTakip.UI.Moduller
             _gorunum.OptionsView.ShowGroupPanel = false;
             _gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
 
-            var aktif = Sutun(nameof(Hedef.AktifMi), "Aktif", 60);
-            aktif.ColumnEdit = new RepositoryItemCheckEdit();
+            var durum = Sutun(nameof(Hedef.Durum), "Durum", 100);
+            durum.ColumnEdit = EnumMetin.Repo<HedefDurumu>();
             var tur = Sutun(nameof(Hedef.HedefTuru), "Hedef", 130);
             tur.ColumnEdit = EnumMetin.Repo<HedefTuru>();
             Sutun(nameof(Hedef.HedefKiloKg), "Hedef kilo (kg)", 100, "0.0");
@@ -93,7 +98,6 @@ namespace VucutTakip.UI.Moduller
                 if (e.RowHandle >= 0 && _gorunum.GetRow(e.RowHandle) is Hedef { AktifMi: true })
                     e.Appearance.FontStyleDelta = FontStyle.Bold;
             };
-            _gorunum.FocusedRowChanged += (_, _) => SecileniFormaAktar();
         }
 
         private GridColumn Sutun(string alan, string baslik, int genislik, string? bicim = null, FormatType tur = FormatType.Numeric)
@@ -116,6 +120,7 @@ namespace VucutTakip.UI.Moduller
             panel.Controls.Add(new DugmeCubugu(_btnYeni, _btnKaydet, _btnSil) { Dock = DockStyle.Bottom, Height = 42 });
 
             EnumMetin.Doldur<HedefTuru>(_cmbTur.Properties);
+            EnumMetin.Doldur<HedefDurumu>(_cmbDurum.Properties);
             _spnHedefKilo.Properties.MinValue = 25;
             _spnHedefKilo.Properties.MaxValue = 300;
             _spnHedefKilo.Properties.Increment = 0.5m;
@@ -128,10 +133,10 @@ namespace VucutTakip.UI.Moduller
             grup.AddItem("Hedef kilo (kg)", _spnHedefKilo);
             grup.AddItem("Başlangıç", _dtBaslangic);
             grup.AddItem("Bitiş", _dtBitis);
-            grup.AddItem(string.Empty, _chkAktif).TextVisible = false;
+            grup.AddItem("Durum", _cmbDurum);
 
             _btnKaydet.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-            _btnYeni.Click += (_, _) => FormuTemizle();
+            _btnYeni.Click += (_, _) => { if (_takip.VazgecilebilirMi()) FormuTemizle(); };
             _btnKaydet.Click += (_, _) => Kaydet();
             _btnSil.Click += (_, _) => Sil();
             return panel;
@@ -162,9 +167,16 @@ namespace VucutTakip.UI.Moduller
         protected override void VeriYukle()
         {
             if (Kullanici == null) return;
+            if (_yuklenenKullaniciId != Kullanici.Id)
+            {
+                _yuklenenKullaniciId = Kullanici.Id;
+                _duzenlenenId = 0;
+                _takip.Sifirla(); // önceki kişinin yarım kalan girişi yeni kişiye taşınmasın
+            }
             int odak = _duzenlenenId;
             var liste = _servis.KullaniciyaGore(Kullanici.Id);
             _grid.DataSource = liste;
+            if (_takip.DegisiklikVar) return; // yarım kalan giriş ekran değişince kaybolmasın
 
             int satir = _gorunum.LocateByValue(nameof(Hedef.Id), odak);
             if (satir < 0) satir = _gorunum.LocateByValue(nameof(Hedef.AktifMi), true);
@@ -181,9 +193,10 @@ namespace VucutTakip.UI.Moduller
             _spnHedefKilo.Value = h.HedefKiloKg;
             _dtBaslangic.DateTime = h.BaslangicTarihi;
             _dtBitis.DateTime = h.BitisTarihi;
-            _chkAktif.Checked = h.AktifMi;
+            _cmbDurum.EditValue = h.Durum;
             _btnSil.Enabled = true;
             IlerlemeyiGoster(h);
+            _takip.Sifirla();
         }
 
         private void IlerlemeyiGoster(Hedef? h)
@@ -200,10 +213,20 @@ namespace VucutTakip.UI.Moduller
 
             string Kg(decimal? d) => d.HasValue ? $"{d:0.0} kg" : "—";
             var metin = $"Başlangıç: {Kg(i.BaslangicKilo)}\nŞu an: {Kg(i.GuncelKilo)}\nHedef: {Kg(i.HedefKilo)}\n";
-            if (i.GuncelKilo is decimal g)
+            if (h.HedefTuru == HedefTuru.KiloKoru && i.GuncelKilo.HasValue)
+                metin += i.AraliktaMi ? $"±{HedefIlerlemesi.KorumaPayi:0} kg aralığında\n" : $"±{HedefIlerlemesi.KorumaPayi:0} kg aralığının dışında\n";
+            else if (i.GuncelKilo is decimal g)
                 metin += $"Kalan: {Math.Abs(g - i.HedefKilo):0.0} kg\n";
-            metin += i.KalanGun > 0 ? $"Kalan süre: {i.KalanGun} gün\n" : "Hedef süresi doldu\n";
-            if (i.GerekliHaftalikDegisim is decimal haftalik && h.HedefTuru != HedefTuru.KiloKoru)
+            if (h.KapanisTarihi is DateTime kapanis)
+                metin += $"{EnumMetin.Ad(h.Durum)}: {kapanis:dd.MM.yyyy}\n";
+            else if (i.GuncelKilo is decimal son && h.UlasildiMi(son))
+                metin += "Hedefe ulaşıldı! Durumu \"Tamamlandı\" yapabilirsiniz.\n";
+            else if (h.SuresiDolduMu)
+                metin += "Hedefin süresi doldu. Yeni bitiş tarihi verin ya da durumunu değiştirin.\n";
+            else
+                metin += $"Kalan süre: {i.KalanGun} gün\n";
+            if (h.AktifMi && i.GerekliHaftalikDegisim is decimal haftalik && h.HedefTuru != HedefTuru.KiloKoru
+                && !(i.GuncelKilo is decimal gk && h.UlasildiMi(gk)))
                 metin += $"\nHedefe zamanında ulaşmak için haftada {Math.Abs(haftalik):0.00} kg {(haftalik < 0 ? "vermeniz" : "almanız")} gerekiyor.";
             _lblIlerleme.Text = metin;
         }
@@ -216,10 +239,11 @@ namespace VucutTakip.UI.Moduller
             _spnHedefKilo.Value = 70;
             _dtBaslangic.DateTime = DateTime.Today;
             _dtBitis.DateTime = DateTime.Today.AddMonths(3);
-            _chkAktif.Checked = true;
+            _cmbDurum.EditValue = HedefDurumu.Aktif;
             _btnSil.Enabled = false;
             _gorunum.FocusedRowHandle = GridControl.InvalidRowHandle;
             IlerlemeyiGoster(null);
+            _takip.Sifirla();
         }
 
         private void Kaydet()
@@ -234,7 +258,7 @@ namespace VucutTakip.UI.Moduller
                 HedefKiloKg = _spnHedefKilo.Value,
                 BaslangicTarihi = _dtBaslangic.DateTime.Date,
                 BitisTarihi = _dtBitis.DateTime.Date,
-                AktifMi = _chkAktif.Checked
+                Durum = _cmbDurum.EditValue is HedefDurumu d ? d : HedefDurumu.Aktif
             };
 
             try
@@ -242,6 +266,7 @@ namespace VucutTakip.UI.Moduller
                 if (hedef.Id == 0) _servis.Ekle(hedef);
                 else _servis.Guncelle(hedef);
                 _duzenlenenId = hedef.Id;
+                _takip.Sifirla();
                 VeriYukle();
             }
             catch (DogrulamaException ex)
@@ -264,11 +289,17 @@ namespace VucutTakip.UI.Moduller
         private void Sil()
         {
             if (_gorunum.GetFocusedRow() is not Hedef h) return;
+            if (h.Id != _duzenlenenId)
+            {
+                Mesaj.Bilgi("Silmek için önce tablodan kaydı seçin.");
+                return;
+            }
             if (!Mesaj.Onay("Seçili hedef silinecek. Emin misiniz?")) return;
             try
             {
                 _servis.Sil(h.Id);
                 _duzenlenenId = 0;
+                _takip.Sifirla();
                 VeriYukle();
             }
             catch (Exception ex)

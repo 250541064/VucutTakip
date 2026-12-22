@@ -31,6 +31,7 @@ namespace VucutTakip.UI.Moduller
         private readonly SimpleButton _btnSil = new() { Text = "Sil" };
         private readonly DXErrorProvider _hataGosterici = new();
 
+        private readonly FormTakipcisi _takip;
         private int _duzenlenenId; // 0 = yeni kayıt
 
         public override string Baslik => "Kullanıcılar";
@@ -40,12 +41,15 @@ namespace VucutTakip.UI.Moduller
         {
             _gorunum = new GridView(_grid);
             _grid.MainView = _gorunum;
+            _takip = new FormTakipcisi(_gorunum, SecileniFormaAktar,
+                _txtAd, _txtSoyad, _dtDogum, _cmbCinsiyet, _spnBoy, _cmbAktivite);
             GridHazirla();
 
             var formPaneli = FormHazirla();
             Controls.Add(_grid);
             Controls.Add(new PanelControl { Dock = DockStyle.Right, Width = 12, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder });
             Controls.Add(formPaneli);
+            _takip.Sifirla(); // alan sınırları ayarlanırken oluşan değişiklikler kullanıcıya ait değil
         }
 
         private void GridHazirla()
@@ -73,7 +77,6 @@ namespace VucutTakip.UI.Moduller
             tarih.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
             tarih.DisplayFormat.FormatString = "dd.MM.yyyy";
 
-            _gorunum.FocusedRowChanged += (_, _) => SecileniFormaAktar();
         }
 
         private GridColumn Sutun(string alan, string baslik, int genislik = 140)
@@ -89,7 +92,8 @@ namespace VucutTakip.UI.Moduller
             var layout = new LayoutControl { Dock = DockStyle.Fill };
             panel.Controls.Add(layout);
 
-            _dtDogum.Properties.MaxValue = DateTime.Today;
+            _dtDogum.Properties.MaxValue = DateTime.Today.AddYears(-Entities.Entities.Kullanici.EnKucukYas);
+            _txtAd.Properties.MaxLength = _txtSoyad.Properties.MaxLength = 50;
             _dtDogum.Properties.NullValuePrompt = "gg.aa.yyyy";
             EnumMetin.Doldur<Cinsiyet>(_cmbCinsiyet.Properties);
             EnumMetin.Doldur<AktiviteSeviyesi>(_cmbAktivite.Properties);
@@ -114,7 +118,7 @@ namespace VucutTakip.UI.Moduller
             layout.Root.AddItem(new EmptySpaceItem());
 
             _btnKaydet.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-            _btnYeni.Click += (_, _) => FormuTemizle();
+            _btnYeni.Click += (_, _) => { if (_takip.VazgecilebilirMi()) FormuTemizle(); };
             _btnKaydet.Click += (_, _) => Kaydet();
             _btnSil.Click += (_, _) => Sil();
             return panel;
@@ -125,6 +129,7 @@ namespace VucutTakip.UI.Moduller
             int odak = _duzenlenenId;
             _grid.DataSource = _servis.Listele();
             _gorunum.BestFitColumns();
+            if (_takip.DegisiklikVar) return; // yarım kalan giriş ekran değişince kaybolmasın
 
             int satir = _gorunum.LocateByValue(nameof(Kullanici.Id), odak);
             if (satir >= 0) _gorunum.FocusedRowHandle = satir;
@@ -144,6 +149,7 @@ namespace VucutTakip.UI.Moduller
             _spnBoy.Value = k.BoyCm;
             _cmbAktivite.EditValue = k.AktiviteSeviyesi;
             _btnSil.Enabled = true;
+            _takip.Sifirla();
         }
 
         private void FormuTemizle()
@@ -157,6 +163,7 @@ namespace VucutTakip.UI.Moduller
             _cmbAktivite.EditValue = AktiviteSeviyesi.HafifAktif;
             _btnSil.Enabled = false;
             _txtAd.Focus();
+            _takip.Sifirla();
         }
 
         private void Kaydet()
@@ -179,6 +186,7 @@ namespace VucutTakip.UI.Moduller
                 else _servis.Guncelle(k);
 
                 _duzenlenenId = k.Id;
+                _takip.Sifirla();
                 VeriYukle();
                 KullanicilarDegistiBildir();
                 Mesaj.Bilgi($"{k.AdSoyad} kaydedildi.");
@@ -197,12 +205,18 @@ namespace VucutTakip.UI.Moduller
         private void Sil()
         {
             if (_gorunum.GetFocusedRow() is not Kullanici k) return;
+            if (k.Id != _duzenlenenId)
+            {
+                Mesaj.Bilgi("Silmek için önce tablodan kaydı seçin.");
+                return;
+            }
             if (!Mesaj.Onay($"{k.AdSoyad} ve bu kullanıcıya ait tüm ölçüm, öğün ve hedef kayıtları silinecek. Emin misiniz?"))
                 return;
             try
             {
                 _servis.Sil(k.Id);
                 _duzenlenenId = 0;
+                _takip.Sifirla();
                 VeriYukle();
                 KullanicilarDegistiBildir();
             }

@@ -41,7 +41,9 @@ namespace VucutTakip.UI.Moduller
         private readonly DXErrorProvider _hataGosterici = new();
 
         private List<Besin> _besinler = new();
+        private readonly FormTakipcisi _takip;
         private int _duzenlenenId;
+        private int _yuklenenKullaniciId;
 
         public override string Baslik => "Öğünler";
 
@@ -51,6 +53,8 @@ namespace VucutTakip.UI.Moduller
         {
             _gorunum = new GridView(_grid);
             _grid.MainView = _gorunum;
+            _takip = new FormTakipcisi(_gorunum, SecileniFormaAktar,
+                _cmbOgun, _besinSecici, _spnMiktar);
             GridHazirla();
             PastaHazirla();
 
@@ -84,7 +88,7 @@ namespace VucutTakip.UI.Moduller
             btnGeri.Click += (_, _) => _dtGun.DateTime = SeciliGun.AddDays(-1);
             btnIleri.Click += (_, _) => { if (SeciliGun < DateTime.Today) _dtGun.DateTime = SeciliGun.AddDays(1); };
             btnBugun.Click += (_, _) => _dtGun.DateTime = DateTime.Today;
-            _dtGun.EditValueChanged += (_, _) => { _duzenlenenId = 0; Yukle(Kullanici); };
+            _dtGun.EditValueChanged += (_, _) => { _duzenlenenId = 0; _takip.Sifirla(); Yukle(Kullanici); };
 
             _lblOzet.Location = new Point(310, 12);
             _lblOzet.Appearance.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
@@ -127,7 +131,6 @@ namespace VucutTakip.UI.Moduller
             yag.Summary.Add(SummaryItemType.Sum, nameof(OgunKaydi.Yag), "{0:0.0} g");
             _gorunum.GroupSummary.Add(new GridGroupSummaryItem(SummaryItemType.Sum, nameof(OgunKaydi.Kalori), null, "— {0:0} kcal"));
 
-            _gorunum.FocusedRowChanged += (_, _) => SecileniFormaAktar();
         }
 
         private GridColumn Sutun(string alan, string baslik, int genislik, string? bicim = null)
@@ -199,7 +202,7 @@ namespace VucutTakip.UI.Moduller
             _lblOnizleme.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
 
             _btnKaydet.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-            _btnYeni.Click += (_, _) => FormuTemizle();
+            _btnYeni.Click += (_, _) => { if (_takip.VazgecilebilirMi()) FormuTemizle(); };
             _btnKaydet.Click += (_, _) => Kaydet();
             _btnSil.Click += (_, _) => Sil();
             return panel;
@@ -210,6 +213,12 @@ namespace VucutTakip.UI.Moduller
         protected override void VeriYukle()
         {
             if (Kullanici == null) return;
+            if (_yuklenenKullaniciId != Kullanici.Id)
+            {
+                _yuklenenKullaniciId = Kullanici.Id;
+                _duzenlenenId = 0;
+                _takip.Sifirla(); // önceki kişinin yarım kalan girişi yeni kişiye taşınmasın
+            }
 
             _besinler = _besinServisi.Listele();
             _besinSecici.Properties.DataSource = _besinler;
@@ -220,6 +229,7 @@ namespace VucutTakip.UI.Moduller
             _gorunum.ExpandAllGroups();
 
             OzetiGuncelle(kayitlar);
+            if (_takip.DegisiklikVar) return; // yarım kalan giriş ekran değişince kaybolmasın
 
             int satir = _gorunum.LocateByValue(nameof(OgunKaydi.Id), odak);
             if (satir >= 0) { _gorunum.FocusedRowHandle = satir; SecileniFormaAktar(); }
@@ -260,8 +270,16 @@ namespace VucutTakip.UI.Moduller
         {
             var besin = _besinler.FirstOrDefault(b => b.Id == (_besinSecici.EditValue as int? ?? 0));
             if (besin == null) { _lblOnizleme.Text = "—"; return; }
-            decimal oran = _spnMiktar.Value / 100m;
-            _lblOnizleme.Text = $"{besin.Kalori100g * oran:0} kcal  (P {besin.Protein100g * oran:0.0} / K {besin.Karbonhidrat100g * oran:0.0} / Y {besin.Yag100g * oran:0.0} g)";
+            var onizleme = new OgunKaydi { MiktarGram = _spnMiktar.Value };
+            onizleme.DegerleriAl(besin);
+
+            // Düzenlenen öğünün besini değişmediyse kayıt anındaki değerler geçerlidir
+            var kayit = (_grid.DataSource as List<OgunKaydi>)?.FirstOrDefault(o => o.Id == _duzenlenenId);
+            if (kayit != null && kayit.BesinId == besin.Id)
+                (onizleme.Kalori100g, onizleme.Protein100g, onizleme.Karbonhidrat100g, onizleme.Yag100g) =
+                    (kayit.Kalori100g, kayit.Protein100g, kayit.Karbonhidrat100g, kayit.Yag100g);
+
+            _lblOnizleme.Text = $"{onizleme.Kalori:0} kcal  (P {onizleme.Protein:0.0} / K {onizleme.Karbonhidrat:0.0} / Y {onizleme.Yag:0.0} g)";
         }
 
         private void SecileniFormaAktar()
@@ -272,7 +290,9 @@ namespace VucutTakip.UI.Moduller
             _cmbOgun.EditValue = o.OgunTuru;
             _besinSecici.EditValue = o.BesinId;
             _spnMiktar.Value = o.MiktarGram;
+            OnizlemeGuncelle();
             _btnSil.Enabled = true;
+            _takip.Sifirla();
         }
 
         private void FormuTemizle()
@@ -284,6 +304,7 @@ namespace VucutTakip.UI.Moduller
             _spnMiktar.Value = 100;
             _btnSil.Enabled = false;
             _gorunum.FocusedRowHandle = GridControl.InvalidRowHandle;
+            _takip.Sifirla();
         }
 
         // Saate göre öğün önerisi (bugün için)
@@ -313,6 +334,7 @@ namespace VucutTakip.UI.Moduller
                 if (kayit.Id == 0) _servis.Ekle(kayit);
                 else _servis.Guncelle(kayit);
                 _duzenlenenId = 0; // kayıttan sonra yeni girişe hazır ol
+                _takip.Sifirla();
                 VeriYukle();
             }
             catch (DogrulamaException ex)
@@ -335,11 +357,17 @@ namespace VucutTakip.UI.Moduller
         private void Sil()
         {
             if (_gorunum.GetFocusedRow() is not OgunKaydi o) return;
+            if (o.Id != _duzenlenenId)
+            {
+                Mesaj.Bilgi("Silmek için önce tablodan kaydı seçin.");
+                return;
+            }
             if (!Mesaj.Onay($"{o.Besin?.Ad} ({o.MiktarGram:0} g) kaydı silinecek. Emin misiniz?")) return;
             try
             {
                 _servis.Sil(o.Id);
                 _duzenlenenId = 0;
+                _takip.Sifirla();
                 VeriYukle();
             }
             catch (Exception ex)

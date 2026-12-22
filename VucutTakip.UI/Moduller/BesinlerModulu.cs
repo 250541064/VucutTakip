@@ -32,6 +32,7 @@ namespace VucutTakip.UI.Moduller
         private readonly SimpleButton _btnSil = new() { Text = "Sil" };
         private readonly DXErrorProvider _hataGosterici = new();
 
+        private readonly FormTakipcisi _takip;
         private int _duzenlenenId;
 
         public override string Baslik => "Besinler";
@@ -41,11 +42,14 @@ namespace VucutTakip.UI.Moduller
         {
             _gorunum = new GridView(_grid);
             _grid.MainView = _gorunum;
+            _takip = new FormTakipcisi(_gorunum, SecileniFormaAktar,
+                _txtAd, _cmbKategori, _spnKalori, _spnProtein, _spnKarbonhidrat, _spnYag);
             GridHazirla();
 
             Controls.Add(_grid);
             Controls.Add(new PanelControl { Dock = DockStyle.Right, Width = 12, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder });
             Controls.Add(FormHazirla());
+            _takip.Sifirla(); // alan sınırları ayarlanırken oluşan değişiklikler kullanıcıya ait değil
         }
 
         private void GridHazirla()
@@ -69,7 +73,6 @@ namespace VucutTakip.UI.Moduller
 
             _gorunum.ViewCaption = "Değerler 100 gram içindir";
             _gorunum.OptionsView.ShowViewCaption = true;
-            _gorunum.FocusedRowChanged += (_, _) => SecileniFormaAktar();
         }
 
         private GridColumn Sutun(string alan, string baslik, int genislik, string? bicim = null)
@@ -91,6 +94,7 @@ namespace VucutTakip.UI.Moduller
             panel.Controls.Add(layout);
 
             EnumMetin.Doldur<BesinKategorisi>(_cmbKategori.Properties);
+            _txtAd.Properties.MaxLength = 100;
             SayiAlani(_spnKalori, 900, 1m, "0");
             SayiAlani(_spnProtein, 100, 0.1m, "0.0");
             SayiAlani(_spnKarbonhidrat, 100, 0.1m, "0.0");
@@ -109,7 +113,7 @@ namespace VucutTakip.UI.Moduller
             layout.Root.AddItem(new EmptySpaceItem());
 
             _btnKaydet.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-            _btnYeni.Click += (_, _) => FormuTemizle();
+            _btnYeni.Click += (_, _) => { if (_takip.VazgecilebilirMi()) FormuTemizle(); };
             _btnKaydet.Click += (_, _) => Kaydet();
             _btnSil.Click += (_, _) => Sil();
             return panel;
@@ -129,6 +133,7 @@ namespace VucutTakip.UI.Moduller
         {
             int odak = _duzenlenenId;
             _grid.DataSource = _servis.Listele();
+            if (_takip.DegisiklikVar) return; // yarım kalan giriş ekran değişince kaybolmasın
             int satir = _gorunum.LocateByValue(nameof(Besin.Id), odak);
             if (satir >= 0) _gorunum.FocusedRowHandle = satir;
             SecileniFormaAktar();
@@ -146,6 +151,7 @@ namespace VucutTakip.UI.Moduller
             _spnKarbonhidrat.Value = b.Karbonhidrat100g;
             _spnYag.Value = b.Yag100g;
             _btnSil.Enabled = true;
+            _takip.Sifirla();
         }
 
         private void FormuTemizle()
@@ -158,6 +164,7 @@ namespace VucutTakip.UI.Moduller
             _btnSil.Enabled = false;
             _gorunum.FocusedRowHandle = GridControl.InvalidRowHandle;
             _txtAd.Focus();
+            _takip.Sifirla();
         }
 
         private void Kaydet()
@@ -179,6 +186,7 @@ namespace VucutTakip.UI.Moduller
                 if (besin.Id == 0) _servis.Ekle(besin);
                 else _servis.Guncelle(besin);
                 _duzenlenenId = besin.Id;
+                _takip.Sifirla();
                 VeriYukle();
             }
             catch (DogrulamaException ex)
@@ -195,11 +203,17 @@ namespace VucutTakip.UI.Moduller
         private void Sil()
         {
             if (_gorunum.GetFocusedRow() is not Besin b) return;
+            if (b.Id != _duzenlenenId)
+            {
+                Mesaj.Bilgi("Silmek için önce tablodan kaydı seçin.");
+                return;
+            }
             if (!Mesaj.Onay($"'{b.Ad}' katalogdan silinecek. Emin misiniz?")) return;
             try
             {
                 _servis.Sil(b.Id);
                 _duzenlenenId = 0;
+                _takip.Sifirla();
                 VeriYukle();
             }
             catch (Exception ex)

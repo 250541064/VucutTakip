@@ -38,7 +38,9 @@ namespace VucutTakip.UI.Moduller
         private readonly SimpleButton _btnSil = new() { Text = "Sil" };
         private readonly DXErrorProvider _hataGosterici = new();
 
+        private readonly FormTakipcisi _takip;
         private int _duzenlenenId;
+        private int _yuklenenKullaniciId;
 
         public override string Baslik => "Ölçümler";
 
@@ -46,6 +48,8 @@ namespace VucutTakip.UI.Moduller
         {
             _gorunum = new GridView(_grid);
             _grid.MainView = _gorunum;
+            _takip = new FormTakipcisi(_gorunum, SecileniFormaAktar,
+                _dtTarih, _spnKilo, _spnBel, _spnYag, _spnKas, _txtNot);
             GridHazirla();
             GrafikHazirla();
 
@@ -89,7 +93,6 @@ namespace VucutTakip.UI.Moduller
                 if (e.Column.FieldName == BkiAlani && e.IsGetData && e.Row is Olcum o && Kullanici != null)
                     e.Value = VucutHesaplari.Bki(o.KiloKg, Kullanici.BoyCm);
             };
-            _gorunum.FocusedRowChanged += (_, _) => SecileniFormaAktar();
         }
 
         private GridColumn Sutun(string alan, string baslik, int genislik, string? bicim = null, FormatType tur = FormatType.Numeric)
@@ -171,7 +174,7 @@ namespace VucutTakip.UI.Moduller
             layout.Root.AddItem(new EmptySpaceItem());
 
             _btnKaydet.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-            _btnYeni.Click += (_, _) => FormuTemizle();
+            _btnYeni.Click += (_, _) => { if (_takip.VazgecilebilirMi()) FormuTemizle(); };
             _btnKaydet.Click += (_, _) => Kaydet();
             _btnSil.Click += (_, _) => Sil();
             return panel;
@@ -197,12 +200,19 @@ namespace VucutTakip.UI.Moduller
         protected override void VeriYukle()
         {
             if (Kullanici == null) return;
+            if (_yuklenenKullaniciId != Kullanici.Id)
+            {
+                _yuklenenKullaniciId = Kullanici.Id;
+                _duzenlenenId = 0;
+                _takip.Sifirla(); // önceki kişinin yarım kalan girişi yeni kişiye taşınmasın
+            }
             int odak = _duzenlenenId;
             var liste = _servis.KullaniciyaGore(Kullanici.Id);
 
             _grid.DataSource = liste;
             _grafik.Series[0].DataSource = liste;
             HedefCizgisiniGuncelle(liste);
+            if (_takip.DegisiklikVar) return; // yarım kalan giriş ekran değişince kaybolmasın
 
             int satir = _gorunum.LocateByValue(nameof(Olcum.Id), odak);
             if (satir >= 0) _gorunum.FocusedRowHandle = satir;
@@ -250,6 +260,7 @@ namespace VucutTakip.UI.Moduller
             _spnKas.EditValue = o.KasKutlesiKg;
             _txtNot.Text = o.Notlar;
             _btnSil.Enabled = true;
+            _takip.Sifirla();
         }
 
         private void FormuTemizle()
@@ -268,6 +279,7 @@ namespace VucutTakip.UI.Moduller
             _btnSil.Enabled = false;
             _gorunum.FocusedRowHandle = GridControl.InvalidRowHandle;
             _spnKilo.Focus();
+            _takip.Sifirla();
         }
 
         private void Kaydet()
@@ -288,9 +300,24 @@ namespace VucutTakip.UI.Moduller
 
             try
             {
+                var ayniGun = _servis.GununOlcumu(olcum.KullaniciId, olcum.Tarih);
+                if (olcum.Id == 0 && ayniGun != null)
+                {
+                    if (!Mesaj.Onay($"{olcum.Tarih:dd.MM.yyyy} tarihinde zaten bir ölçüm var ({ayniGun.KiloKg:0.0} kg). " +
+                                    "Bu bilgilerle güncellensin mi?"))
+                        return;
+                    olcum.Id = ayniGun.Id;
+                    // Boş bırakılan isteğe bağlı alanlar o günün kayıtlı değerlerini silmesin
+                    olcum.BelCm ??= ayniGun.BelCm;
+                    olcum.YagOrani ??= ayniGun.YagOrani;
+                    olcum.KasKutlesiKg ??= ayniGun.KasKutlesiKg;
+                    if (string.IsNullOrWhiteSpace(olcum.Notlar)) olcum.Notlar = ayniGun.Notlar;
+                }
+
                 if (olcum.Id == 0) _servis.Ekle(olcum);
                 else _servis.Guncelle(olcum);
                 _duzenlenenId = olcum.Id;
+                _takip.Sifirla();
                 VeriYukle();
             }
             catch (DogrulamaException ex)
@@ -307,11 +334,17 @@ namespace VucutTakip.UI.Moduller
         private void Sil()
         {
             if (_gorunum.GetFocusedRow() is not Olcum o) return;
+            if (o.Id != _duzenlenenId)
+            {
+                Mesaj.Bilgi("Silmek için önce tablodan kaydı seçin.");
+                return;
+            }
             if (!Mesaj.Onay($"{o.Tarih:dd.MM.yyyy} tarihli ölçüm silinecek. Emin misiniz?")) return;
             try
             {
                 _servis.Sil(o.Id);
                 _duzenlenenId = 0;
+                _takip.Sifirla();
                 VeriYukle();
             }
             catch (Exception ex)
