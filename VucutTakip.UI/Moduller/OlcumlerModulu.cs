@@ -217,16 +217,25 @@ namespace VucutTakip.UI.Moduller
             diyagram.AxisY.ConstantLines.Clear();
 
             var hedef = _hedefServisi.AktifHedef(Kullanici!.Id);
-            if (hedef == null || liste.Count == 0) return;
+            var degerler = liste.Select(o => o.KiloKg).ToList();
 
-            var cizgi = new ConstantLine("Hedef", hedef.HedefKiloKg)
+            if (hedef != null && liste.Count > 0)
             {
-                ShowInLegend = false
-            };
-            cizgi.Title.Text = $"Hedef: {hedef.HedefKiloKg:0.0} kg";
-            cizgi.Color = Color.SeaGreen;
-            cizgi.LineStyle.DashStyle = DashStyle.Dash;
-            diyagram.AxisY.ConstantLines.Add(cizgi);
+                var cizgi = new ConstantLine("Hedef", hedef.HedefKiloKg) { ShowInLegend = false };
+                cizgi.Title.Text = $"Hedef: {hedef.HedefKiloKg:0.0} kg";
+                cizgi.Color = Color.SeaGreen;
+                cizgi.LineStyle.DashStyle = DashStyle.Dash;
+                diyagram.AxisY.ConstantLines.Add(cizgi);
+                degerler.Add(hedef.HedefKiloKg);
+            }
+
+            // Eksen aralığını hem ölçümleri hem hedef çizgisini kapsayacak şekilde ayarla
+            if (degerler.Count > 0)
+            {
+                double alt = (double)degerler.Min() - 1, ust = (double)degerler.Max() + 1;
+                diyagram.AxisY.WholeRange.SetMinMaxValues(alt, ust);
+                diyagram.AxisY.VisualRange.SetMinMaxValues(alt, ust);
+            }
         }
 
         private void SecileniFormaAktar()

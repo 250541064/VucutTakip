@@ -64,6 +64,25 @@ namespace VucutTakip.Business.Servisler
             };
         }
 
+        /// <summary>
+        /// Hedefin başlangıcındaki kilo (başlangıç tarihindeki ya da ondan önceki son ölçüm; yoksa ilk ölçüm)
+        /// ile güncel kiloyu karşılaştırarak ilerlemeyi hesaplar.
+        /// </summary>
+        public HedefIlerlemesi IlerlemeHesapla(Hedef hedef)
+        {
+            var olcumler = _olcumServisi.KullaniciyaGore(hedef.KullaniciId); // tarihe göre artan
+            var baslangic = olcumler.LastOrDefault(o => o.Tarih <= hedef.BaslangicTarihi) ?? olcumler.FirstOrDefault();
+            var guncel = olcumler.LastOrDefault();
+
+            return new HedefIlerlemesi
+            {
+                BaslangicKilo = baslangic?.KiloKg,
+                GuncelKilo = guncel?.KiloKg,
+                HedefKilo = hedef.HedefKiloKg,
+                KalanGun = Math.Max(0, (hedef.BitisTarihi.Date - DateTime.Today).Days)
+            };
+        }
+
         /// <summary>Tarih aralığındaki her gün için kalori toplamı (grafik için).</summary>
         public Dictionary<DateTime, decimal> GunlukKaloriSerisi(int kullaniciId, DateTime baslangic, DateTime bitis)
         {

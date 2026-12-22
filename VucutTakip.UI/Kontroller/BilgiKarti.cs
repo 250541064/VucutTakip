@@ -11,12 +11,12 @@ namespace VucutTakip.UI.Kontroller
 
         public BilgiKarti(string baslik)
         {
-            Size = new Size(250, 120);
+            Size = new Size(270, 120);
             Margin = new Padding(0, 0, 12, 12);
             Padding = new Padding(14, 10, 14, 10);
 
             _aciklama = Etiket(9f, FontStyle.Regular, DockStyle.Top, 22);
-            _deger = Etiket(20f, FontStyle.Bold, DockStyle.Top, 44);
+            _deger = Etiket(18f, FontStyle.Bold, DockStyle.Top, 44);
             _baslik = Etiket(10f, FontStyle.Regular, DockStyle.Top, 24);
             _baslik.Text = baslik;
             _baslik.Appearance.ForeColor = DevExpress.LookAndFeel.DXSkinColors.ForeColors.DisabledText;

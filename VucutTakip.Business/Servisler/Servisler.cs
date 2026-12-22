@@ -1,6 +1,7 @@
 using VucutTakip.Business.Exceptions;
 using VucutTakip.DataAccess.Repositories;
 using VucutTakip.Entities.Entities;
+using VucutTakip.Entities.Enums;
 using VucutTakip.Entities.Exceptions;
 
 namespace VucutTakip.Business.Servisler
@@ -63,7 +64,11 @@ namespace VucutTakip.Business.Servisler
 
     public class HedefServisi : ServisBase<Hedef>
     {
+        /// <summary>Sağlıklı kabul edilen en yüksek haftalık kilo değişimi (kg).</summary>
+        public const decimal MaksimumHaftalikDegisim = 1.0m;
+
         private readonly HedefRepository _repo;
+        private readonly OlcumRepository _olcumRepo = new();
 
         public HedefServisi() : this(new HedefRepository()) { }
         private HedefServisi(HedefRepository repo) : base(repo) { _repo = repo; }
@@ -73,6 +78,32 @@ namespace VucutTakip.Business.Servisler
                                 .OrderByDescending(h => h.BaslangicTarihi).ToList());
 
         public Hedef? AktifHedef(int kullaniciId) => Calistir(() => _repo.AktifHedef(kullaniciId));
+
+        protected override void EkKontrol(Hedef varlik, bool yeniKayit)
+        {
+            var son = Calistir(() => _olcumRepo.SonOlcum(varlik.KullaniciId));
+            if (son == null)
+                throw new DogrulamaException("Hedef kilo", "Hedef belirlemeden önce en az bir ölçüm ekleyin.");
+
+            // Yön kontrolü: hedef türü ile hedef kilo birbiriyle tutarlı olmalı
+            if (varlik.HedefTuru == HedefTuru.KiloVer && varlik.HedefKiloKg >= son.KiloKg)
+                throw new DogrulamaException("Hedef kilo",
+                    $"Kilo verme hedefinde hedef kilo, son ölçümdeki kilonuzdan ({son.KiloKg:0.0} kg) düşük olmalıdır.");
+            if (varlik.HedefTuru == HedefTuru.KiloAl && varlik.HedefKiloKg <= son.KiloKg)
+                throw new DogrulamaException("Hedef kilo",
+                    $"Kilo alma hedefinde hedef kilo, son ölçümdeki kilonuzdan ({son.KiloKg:0.0} kg) yüksek olmalıdır.");
+
+            // Sağlıklı hız kontrolü (yalnızca aktif ve henüz bitmemiş hedefler için)
+            if (varlik.AktifMi && varlik.BitisTarihi > DateTime.Today && varlik.HedefTuru != HedefTuru.KiloKoru)
+            {
+                decimal hafta = (decimal)(varlik.BitisTarihi - DateTime.Today).TotalDays / 7m;
+                decimal haftalik = Math.Abs(varlik.HedefKiloKg - son.KiloKg) / Math.Max(hafta, 0.1m);
+                if (haftalik > MaksimumHaftalikDegisim)
+                    throw new DogrulamaException("Bitiş tarihi",
+                        $"Bu hedef haftada yaklaşık {haftalik:0.0} kg değişim gerektiriyor. Sağlıklı sınır haftada en fazla " +
+                        $"{MaksimumHaftalikDegisim:0.0} kg'dır; bitiş tarihini ileri alın veya hedef kiloyu değiştirin.");
+            }
+        }
 
         // Aynı anda tek aktif hedef olsun
         protected override void EklemeSonrasi(Hedef varlik)

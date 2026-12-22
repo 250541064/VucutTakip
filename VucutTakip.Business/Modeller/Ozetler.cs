@@ -29,3 +29,32 @@ namespace VucutTakip.Business.Modeller
         public decimal? HedefeKalanKilo => HedefKilo.HasValue && OlcumVar ? SonKilo - HedefKilo.Value : null;
     }
 }
+
+namespace VucutTakip.Business.Modeller
+{
+    /// <summary>Bir hedefin ne kadarının tamamlandığını gösteren hesaplanmış bilgi.</summary>
+    public class HedefIlerlemesi
+    {
+        public decimal? BaslangicKilo { get; init; }
+        public decimal? GuncelKilo { get; init; }
+        public decimal HedefKilo { get; init; }
+        public int KalanGun { get; init; }
+
+        /// <summary>0–100 arası tamamlanma yüzdesi; ölçüm yoksa null.</summary>
+        public decimal? Yuzde
+        {
+            get
+            {
+                if (BaslangicKilo is not decimal bas || GuncelKilo is not decimal guncel) return null;
+                decimal toplam = bas - HedefKilo;
+                if (toplam == 0) return 100;
+                decimal yuzde = (bas - guncel) / toplam * 100m;
+                return Math.Clamp(Math.Round(yuzde, 0), 0, 100);
+            }
+        }
+
+        /// <summary>Hedefe zamanında ulaşmak için gereken haftalık kilo değişimi (kg/hafta).</summary>
+        public decimal? GerekliHaftalikDegisim =>
+            GuncelKilo is decimal g && KalanGun > 0 ? Math.Round((HedefKilo - g) / (KalanGun / 7m), 2) : null;
+    }
+}
