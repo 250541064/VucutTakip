@@ -155,7 +155,8 @@ namespace VucutTakip.UI.Moduller
             grup.AddItem("Kas kütlesi (kg)", _spnKas);
             var not = grup.AddItem("Not", _txtNot);
             not.SizeConstraintsType = SizeConstraintsType.Custom;
-            not.MinSize = new Size(100, 60);
+            not.MinSize = new Size(100, 70);
+            not.MaxSize = new Size(0, 70);
 
             var bilgi = new LabelControl
             {

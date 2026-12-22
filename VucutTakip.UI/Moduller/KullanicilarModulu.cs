@@ -52,6 +52,7 @@ namespace VucutTakip.UI.Moduller
         {
             _gorunum.OptionsBehavior.Editable = false;
             _gorunum.OptionsBehavior.AutoPopulateColumns = false;
+            _gorunum.OptionsDetail.EnableMasterViewMode = false; // ilişkili listeleri alt tablo olarak gösterme
             _gorunum.OptionsView.ShowGroupPanel = false;
             _gorunum.OptionsView.ShowAutoFilterRow = true;
             _gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
