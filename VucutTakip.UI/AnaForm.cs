@@ -48,6 +48,7 @@ namespace VucutTakip.UI
             Size = new Size(1280, 800);
             MinimumSize = new Size(1000, 650);
             StartPosition = FormStartPosition.CenterScreen;
+            WindowState = FormWindowState.Maximized;
         }
 
         private void FormuOlustur()
@@ -83,6 +84,7 @@ namespace VucutTakip.UI
             var grpModuller = new RibbonPageGroup("Ekranlar") { AllowTextClipping = false };
             ModulEkle(grpModuller, nameof(PanelModulu), "Özet Panel", "images/navigation/home_32x32.png", () => new PanelModulu());
             ModulEkle(grpModuller, nameof(KullanicilarModulu), "Kullanıcılar", "images/business%20objects/boemployee_32x32.png", () => new KullanicilarModulu());
+            ModulEkle(grpModuller, nameof(OlcumlerModulu), "Ölçümler", "images/chart/line_32x32.png", () => new OlcumlerModulu());
             sayfa.Groups.Add(grpModuller);
 
             // --- Görünüm (tema) ---
