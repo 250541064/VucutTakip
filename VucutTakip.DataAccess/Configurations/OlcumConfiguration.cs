@@ -23,7 +23,8 @@ namespace VucutTakip.DataAccess.Configurations
              .HasForeignKey(x => x.KullaniciId)
              .OnDelete(DeleteBehavior.Cascade);
 
-            b.HasIndex(x => new { x.KullaniciId, x.Tarih });
+            // Bir kullanıcının bir günde tek ölçümü olur
+            b.HasIndex(x => new { x.KullaniciId, x.Tarih }).IsUnique();
         }
     }
 }

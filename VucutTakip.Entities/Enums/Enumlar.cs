@@ -35,6 +35,14 @@ namespace VucutTakip.Entities.Enums
         [Display(Name = "Kilo almak")] KiloAl = 3
     }
 
+    /// <summary>Hedefin yaşam döngüsü: aynı kullanıcının aynı anda tek Aktif hedefi olur.</summary>
+    public enum HedefDurumu
+    {
+        [Display(Name = "Aktif")] Aktif = 1,
+        [Display(Name = "Tamamlandı")] Tamamlandi = 2,
+        [Display(Name = "İptal edildi")] IptalEdildi = 3
+    }
+
     public enum BesinKategorisi
     {
         [Display(Name = "Tahıl")] Tahil = 1,

@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel.DataAnnotations.Schema;
 using VucutTakip.Entities.Enums;
 using VucutTakip.Entities.Exceptions;
 
@@ -13,7 +14,21 @@ namespace VucutTakip.Entities.Entities
         public decimal HedefKiloKg { get; set; }
         public DateTime BaslangicTarihi { get; set; } = DateTime.Today;
         public DateTime BitisTarihi { get; set; } = DateTime.Today.AddMonths(3);
-        public bool AktifMi { get; set; } = true;
+        public HedefDurumu Durum { get; set; } = HedefDurumu.Aktif;
+
+        /// <summary>Hedefin tamamlandığı ya da iptal edildiği gün; aktif hedefte boştur.</summary>
+        public DateTime? KapanisTarihi { get; set; }
+
+        [NotMapped] public bool AktifMi => Durum == HedefDurumu.Aktif;
+        [NotMapped] public bool SuresiDolduMu => AktifMi && BitisTarihi.Date < DateTime.Today;
+
+        /// <summary>Verilen kilo bu hedefi karşılıyor mu? Kilo koruma sürekli bir hedeftir, "ulaşılmaz".</summary>
+        public bool UlasildiMi(decimal kiloKg) => HedefTuru switch
+        {
+            HedefTuru.KiloVer => kiloKg <= HedefKiloKg,
+            HedefTuru.KiloAl => kiloKg >= HedefKiloKg,
+            _ => false
+        };
 
         public override void Dogrula()
         {

@@ -42,8 +42,15 @@ namespace VucutTakip.DataAccess.Repositories
         public virtual void Guncelle(T varlik)
         {
             using var db = YeniBaglam();
-            db.Set<T>().Update(varlik);
+            GuncelleIsaretle(db, varlik);
             db.SaveChanges();
+        }
+
+        /// <summary>Kaydı değişmiş olarak işaretler; ilk oluşturulma tarihi hiçbir güncellemede ezilmez.</summary>
+        protected static void GuncelleIsaretle(AppDbContext db, T varlik)
+        {
+            db.Set<T>().Update(varlik);
+            db.Entry(varlik).Property(x => x.OlusturmaTarihi).IsModified = false;
         }
 
         public virtual void Sil(int id)

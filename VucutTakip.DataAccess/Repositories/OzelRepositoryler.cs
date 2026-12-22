@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using VucutTakip.Entities.Entities;
+using VucutTakip.Entities.Enums;
 
 namespace VucutTakip.DataAccess.Repositories
 {
@@ -14,7 +15,7 @@ namespace VucutTakip.DataAccess.Repositories
         }
     }
 
-    public class BesinRepository : Repository<Besin>
+    public class BesinRepository : Repository<Besin>, IBesinRepository
     {
         public override List<Besin> TumunuGetir()
         {
@@ -35,15 +36,22 @@ namespace VucutTakip.DataAccess.Repositories
         }
     }
 
-    public class OlcumRepository : Repository<Olcum>
+    public class OlcumRepository : Repository<Olcum>, IOlcumRepository
     {
         public List<Olcum> KullaniciyaGore(int kullaniciId)
         {
             using var db = YeniBaglam();
             return db.Olcumler.AsNoTracking()
                 .Where(o => o.KullaniciId == kullaniciId)
-                .OrderBy(o => o.Tarih)
+                .OrderBy(o => o.Tarih).ThenBy(o => o.Id)
                 .ToList();
+        }
+
+        public Olcum? GununOlcumu(int kullaniciId, DateTime tarih)
+        {
+            using var db = YeniBaglam();
+            return db.Olcumler.AsNoTracking()
+                .FirstOrDefault(o => o.KullaniciId == kullaniciId && o.Tarih == tarih.Date);
         }
 
         public Olcum? SonOlcum(int kullaniciId)
@@ -56,7 +64,7 @@ namespace VucutTakip.DataAccess.Repositories
         }
     }
 
-    public class OgunKaydiRepository : Repository<OgunKaydi>
+    public class OgunKaydiRepository : Repository<OgunKaydi>, IOgunKaydiRepository
     {
         /// <summary>Kalori hesabı için Besin bilgisiyle birlikte getirir.</summary>
         public List<OgunKaydi> TarihAraligi(int kullaniciId, DateTime baslangic, DateTime bitis)
@@ -85,24 +93,27 @@ namespace VucutTakip.DataAccess.Repositories
         }
     }
 
-    public class HedefRepository : Repository<Hedef>
+    public class HedefRepository : Repository<Hedef>, IHedefRepository
     {
         public Hedef? AktifHedef(int kullaniciId)
         {
             using var db = YeniBaglam();
             return db.Hedefler.AsNoTracking()
-                .Where(h => h.KullaniciId == kullaniciId && h.AktifMi)
+                .Where(h => h.KullaniciId == kullaniciId && h.Durum == HedefDurumu.Aktif)
                 .OrderByDescending(h => h.BaslangicTarihi)
                 .FirstOrDefault();
         }
 
-        /// <summary>Yeni hedef aktif yapılırken diğer hedefleri pasife çeker.</summary>
-        public void DigerleriniPasifYap(int kullaniciId, int haricId)
+        public void Kaydet(Hedef hedef, IReadOnlyList<Hedef> kapatilanlar)
         {
             using var db = YeniBaglam();
-            var aktifler = db.Hedefler.Where(h => h.KullaniciId == kullaniciId && h.AktifMi && h.Id != haricId).ToList();
-            aktifler.ForEach(h => h.AktifMi = false);
-            db.SaveChanges();
+            foreach (var eski in kapatilanlar)
+                GuncelleIsaretle(db, eski);
+
+            if (hedef.Id == 0) db.Hedefler.Add(hedef);
+            else GuncelleIsaretle(db, hedef);
+
+            db.SaveChanges(); // tek SaveChanges = tek veritabanı işlemi
         }
     }
 }

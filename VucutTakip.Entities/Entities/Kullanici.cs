@@ -8,6 +8,8 @@ namespace VucutTakip.Entities.Entities
 {
     public class Kullanici : BaseEntity
     {
+        public const int EnKucukYas = 18;
+
         private string _ad = string.Empty;
         private string _soyad = string.Empty;
         private decimal _boyCm;
@@ -65,8 +67,10 @@ namespace VucutTakip.Entities.Entities
 
             if (DogumTarihi > DateTime.Today)
                 throw new DogrulamaException("Doğum Tarihi", "Doğum tarihi bugünden sonra olamaz.");
-            if (Yas < 10 || Yas > 100)
-                throw new DogrulamaException("Doğum Tarihi", "Yaş 10 ile 100 arasında olmalıdır.");
+            // BKİ sınıfları ve kalori formülleri yetişkinler içindir
+            if (Yas < EnKucukYas || Yas > 100)
+                throw new DogrulamaException("Doğum Tarihi",
+                    $"Bu uygulamadaki hesaplar yetişkinler içindir; yaş {EnKucukYas} ile 100 arasında olmalıdır.");
             if (!Enum.IsDefined(Cinsiyet))
                 throw new DogrulamaException("Cinsiyet", "Lütfen cinsiyet seçiniz.");
         }

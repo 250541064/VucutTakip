@@ -14,6 +14,8 @@ namespace VucutTakip.DataAccess.Configurations
             b.Property(x => x.HedefKiloKg).HasPrecision(5, 1);
             b.Property(x => x.BaslangicTarihi).HasColumnType("date");
             b.Property(x => x.BitisTarihi).HasColumnType("date");
+            b.Property(x => x.Durum).HasConversion<int>();
+            b.Property(x => x.KapanisTarihi).HasColumnType("date");
 
             b.HasOne(x => x.Kullanici)
              .WithMany(k => k.Hedefler)

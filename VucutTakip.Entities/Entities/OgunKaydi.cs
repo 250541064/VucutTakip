@@ -18,14 +18,28 @@ namespace VucutTakip.Entities.Entities
         public OgunTuru OgunTuru { get; set; }
         public decimal MiktarGram { get; set; }
 
-        // Hesaplanan değerler: besinin 100 g değerleri × miktar / 100
-        [NotMapped] public decimal Kalori => Hesapla(Besin?.Kalori100g);
-        [NotMapped] public decimal Protein => Hesapla(Besin?.Protein100g);
-        [NotMapped] public decimal Karbonhidrat => Hesapla(Besin?.Karbonhidrat100g);
-        [NotMapped] public decimal Yag => Hesapla(Besin?.Yag100g);
+        // Besinin kayıt anındaki 100 g değerleri. Katalog sonradan değişse de geçmiş öğün bozulmaz.
+        public decimal Kalori100g { get; set; }
+        public decimal Protein100g { get; set; }
+        public decimal Karbonhidrat100g { get; set; }
+        public decimal Yag100g { get; set; }
 
-        private decimal Hesapla(decimal? deger100g) =>
-            Math.Round((deger100g ?? 0) * MiktarGram / 100m, 1);
+        // Hesaplanan değerler: saklanan 100 g değerleri × miktar / 100
+        [NotMapped] public decimal Kalori => Hesapla(Kalori100g);
+        [NotMapped] public decimal Protein => Hesapla(Protein100g);
+        [NotMapped] public decimal Karbonhidrat => Hesapla(Karbonhidrat100g);
+        [NotMapped] public decimal Yag => Hesapla(Yag100g);
+
+        /// <summary>Besinin güncel değerlerini bu kayda kopyalar.</summary>
+        public void DegerleriAl(Besin besin)
+        {
+            Kalori100g = besin.Kalori100g;
+            Protein100g = besin.Protein100g;
+            Karbonhidrat100g = besin.Karbonhidrat100g;
+            Yag100g = besin.Yag100g;
+        }
+
+        private decimal Hesapla(decimal deger100g) => Math.Round(deger100g * MiktarGram / 100m, 1);
 
         public override void Dogrula()
         {

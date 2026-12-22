@@ -6,6 +6,9 @@ namespace VucutTakip.DataAccess.Context
 {
     public class AppDbContext : DbContext
     {
+        public AppDbContext() { }
+        public AppDbContext(DbContextOptions<AppDbContext> secenekler) : base(secenekler) { }
+
         public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
         public DbSet<Olcum> Olcumler => Set<Olcum>();
         public DbSet<Besin> Besinler => Set<Besin>();

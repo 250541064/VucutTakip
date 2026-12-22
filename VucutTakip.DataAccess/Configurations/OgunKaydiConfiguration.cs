@@ -13,6 +13,10 @@ namespace VucutTakip.DataAccess.Configurations
             b.Property(x => x.Tarih).HasColumnType("date");
             b.Property(x => x.OgunTuru).HasConversion<int>();
             b.Property(x => x.MiktarGram).HasPrecision(6, 1);
+            b.Property(x => x.Kalori100g).HasPrecision(6, 1);
+            b.Property(x => x.Protein100g).HasPrecision(5, 1);
+            b.Property(x => x.Karbonhidrat100g).HasPrecision(5, 1);
+            b.Property(x => x.Yag100g).HasPrecision(5, 1);
 
             b.HasOne(x => x.Kullanici)
              .WithMany(k => k.OgunKayitlari)
