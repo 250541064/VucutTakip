@@ -89,7 +89,7 @@ namespace VucutTakip.UI.Moduller
 
         private void DurumuGoster() => _lblDurum.Text = _asistan.YapilandirildiMi
             ? $"{_asistan.SaglayiciAdi}  •  Ölçüm, hedef ve öğün verileriniz ad-soyad olmadan gönderilir."
-            : "API anahtarı tanımlı değil. appsettings.json dosyasındaki Gemini:ApiKey alanını doldurup uygulamayı yeniden başlatın.";
+            : "Asistan için ücretsiz Gemini API anahtarı gerekir (kurulum: README). Diğer ekranlar anahtar olmadan çalışır.";
 
         private async Task SoruSor()
         {

@@ -12,14 +12,10 @@ namespace VucutTakip.Business
             {
                 VeritabaniBaslatici.Baslat();
             }
-            catch (FileNotFoundException ex)
-            {
-                throw new IslemException(ex.Message, ex);
-            }
             catch (Exception ex)
             {
                 throw new IslemException(
-                    "Veritabanı hazırlanamadı. SQL Server LocalDB kurulu mu ve appsettings.json doğru mu kontrol edin.", ex);
+                    "Veritabanı hazırlanamadı. Visual Studio Installer > Tek tek bileşenler bölümünden \"SQL Server Express LocalDB\" kurulu olmalı; appsettings.json kullanıyorsanız bağlantı dizesini kontrol edin.", ex);
             }
         }
 
