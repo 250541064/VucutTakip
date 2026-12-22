@@ -11,12 +11,18 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VucutTakip.Business", "Vucu
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VucutTakip.UI", "VucutTakip.UI\VucutTakip.UI.csproj", "{6CA180F5-A55A-53C7-A586-1220E6325C81}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VucutTakip.Tests", "VucutTakip.Tests\VucutTakip.Tests.csproj", "{5AA9A2B9-3784-56E9-8159-FDB4B3E29E31}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{5AA9A2B9-3784-56E9-8159-FDB4B3E29E31}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5AA9A2B9-3784-56E9-8159-FDB4B3E29E31}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5AA9A2B9-3784-56E9-8159-FDB4B3E29E31}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5AA9A2B9-3784-56E9-8159-FDB4B3E29E31}.Release|Any CPU.Build.0 = Release|Any CPU
 		{C0E996A5-0B5C-594C-B5D5-BE92BBE264F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{C0E996A5-0B5C-594C-B5D5-BE92BBE264F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C0E996A5-0B5C-594C-B5D5-BE92BBE264F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
