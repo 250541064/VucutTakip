@@ -1,4 +1,3 @@
-using DevExpress.LookAndFeel;
 using DevExpress.XtraEditors;
 using VucutTakip.Business;
 using VucutTakip.Business.Exceptions;
@@ -15,7 +14,7 @@ namespace VucutTakip.UI
 
             // DevExpress görünüm ayarları
             WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.5f);
-            UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+            GorunumAyari.Uygula();
             Turkce.Uygula();
 
             try
