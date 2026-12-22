@@ -88,6 +88,7 @@ namespace VucutTakip.UI
             ModulEkle(grpModuller, nameof(OgunlerModulu), "Öğünler", "images/scheduling/calendar_32x32.png", () => new OgunlerModulu());
             ModulEkle(grpModuller, nameof(BesinlerModulu), "Besinler", "images/business%20objects/boproduct_32x32.png", () => new BesinlerModulu());
             ModulEkle(grpModuller, nameof(HedeflerModulu), "Hedefler", "images/business%20objects/botask_32x32.png", () => new HedeflerModulu());
+            ModulEkle(grpModuller, nameof(AsistanModulu), "Asistan", "images/miscellaneous/comment_32x32.png", () => new AsistanModulu());
             sayfa.Groups.Add(grpModuller);
 
             // --- Görünüm (tema) ---

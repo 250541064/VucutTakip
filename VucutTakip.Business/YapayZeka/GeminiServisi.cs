@@ -92,7 +92,7 @@ namespace VucutTakip.Business.YapayZeka
             {
                 SistemTalimati = new GeminiIcerik { Parcalar = { new GeminiParca { Metin = SistemTalimati } } },
                 Icerikler = icerik,
-                Ayarlar = new GeminiAyar { Sicaklik = 0.7, MaksimumToken = 2048 }
+                Ayarlar = new GeminiAyar { Sicaklik = 0.7, MaksimumToken = 8192 }
             };
 
             using var mesaj = new HttpRequestMessage(HttpMethod.Post, $"{TemelAdres}{_model}:generateContent")
