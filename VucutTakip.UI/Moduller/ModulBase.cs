@@ -1,5 +1,7 @@
 using DevExpress.XtraEditors;
+using DevExpress.XtraLayout;
 using VucutTakip.Entities.Entities;
+using VucutTakip.UI.Kontroller;
 using VucutTakip.UI.Yardimcilar;
 
 namespace VucutTakip.UI.Moduller
@@ -15,7 +17,7 @@ namespace VucutTakip.UI.Moduller
         protected ModulBase()
         {
             Dock = DockStyle.Fill;
-            Padding = new Padding(12);
+            Padding = new Padding(Olcek.Px(12));
 
             _kullaniciYokEtiketi = new LabelControl
             {
@@ -69,6 +71,24 @@ namespace VucutTakip.UI.Moduller
         }
 
         protected abstract void VeriYukle();
+
+        /// <summary>Paneller arasında kenarlıksız boşluk oluşturur.</summary>
+        protected static PanelControl Bosluk(DockStyle yon) => new()
+        {
+            Dock = yon,
+            Size = Olcek.Px(12, 12),
+            BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder
+        };
+
+        /// <summary>Form alanlarının hemen altına yan yana kayıt düğmeleri ekler.</summary>
+        protected static void DugmeSatiriEkle(LayoutControl layout, params SimpleButton[] dugmeler)
+        {
+            var satir = layout.Root.AddItem(string.Empty, new DugmeCubugu(dugmeler));
+            satir.TextVisible = false;
+            satir.SizeConstraintsType = SizeConstraintsType.Custom;
+            satir.MinSize = Olcek.Px(100, 48);
+            satir.MaxSize = new Size(0, Olcek.Px(48));
+        }
 
         protected void KullanicilarDegistiBildir() => KullanicilarDegisti?.Invoke(this, EventArgs.Empty);
     }

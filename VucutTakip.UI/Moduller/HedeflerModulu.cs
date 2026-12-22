@@ -38,7 +38,7 @@ namespace VucutTakip.UI.Moduller
         private readonly DXErrorProvider _hataGosterici = new();
 
         // İlerleme paneli
-        private readonly ProgressBarControl _ilerlemeCubugu = new() { Dock = DockStyle.Top, Height = 28 };
+        private readonly ProgressBarControl _ilerlemeCubugu = new() { Dock = DockStyle.Top, Height = Olcek.Px(28) };
         private readonly LabelControl _lblIlerleme = new();
 
         private readonly FormTakipcisi _takip;
@@ -55,14 +55,14 @@ namespace VucutTakip.UI.Moduller
                 _cmbTur, _spnHedefKilo, _dtBaslangic, _dtBitis, _cmbDurum);
             GridHazirla();
 
-            var sag = new PanelControl { Dock = DockStyle.Right, Width = 380, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
+            var sag = new PanelControl { Dock = DockStyle.Right, Width = Olcek.Px(380), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
             // Form üstte esnek (Fill), ilerleme paneli altta sabit yükseklikte
             sag.Controls.Add(FormHazirla());
-            sag.Controls.Add(new PanelControl { Dock = DockStyle.Bottom, Height = 10, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder });
+            sag.Controls.Add(Bosluk(DockStyle.Bottom));
             sag.Controls.Add(IlerlemePaneliHazirla());
 
             Controls.Add(_grid);
-            Controls.Add(new PanelControl { Dock = DockStyle.Right, Width = 12, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder });
+            Controls.Add(Bosluk(DockStyle.Right));
             Controls.Add(sag);
         }
 
@@ -117,7 +117,7 @@ namespace VucutTakip.UI.Moduller
             var panel = new PanelControl { Dock = DockStyle.Fill };
             var layout = new LayoutControl { Dock = DockStyle.Fill };
             panel.Controls.Add(layout);
-            panel.Controls.Add(new DugmeCubugu(_btnYeni, _btnKaydet, _btnSil) { Dock = DockStyle.Bottom, Height = 42 });
+            panel.Controls.Add(new DugmeCubugu(_btnYeni, _btnKaydet, _btnSil) { Dock = DockStyle.Bottom, Height = Olcek.Px(42) });
 
             EnumMetin.Doldur<HedefTuru>(_cmbTur.Properties);
             EnumMetin.Doldur<HedefDurumu>(_cmbDurum.Properties);
@@ -144,8 +144,8 @@ namespace VucutTakip.UI.Moduller
 
         private Control IlerlemePaneliHazirla()
         {
-            var panel = new PanelControl { Dock = DockStyle.Bottom, Height = 300, Padding = new Padding(14) };
-            var baslik = new LabelControl { Text = "Seçili hedefin durumu", Dock = DockStyle.Top, AutoSizeMode = LabelAutoSizeMode.None, Height = 28 };
+            var panel = new PanelControl { Dock = DockStyle.Bottom, Height = Olcek.Px(300), Padding = new Padding(14) };
+            var baslik = new LabelControl { Text = "Seçili hedefin durumu", Dock = DockStyle.Top, AutoSizeMode = LabelAutoSizeMode.None, Height = Olcek.Px(28) };
             baslik.Appearance.Font = new Font("Segoe UI", 11f, FontStyle.Bold);
 
             _ilerlemeCubugu.Properties.ShowTitle = true;

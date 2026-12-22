@@ -30,6 +30,7 @@ namespace VucutTakip.UI
         // Modül adı → modül fabrikası ve oluşturulmuş modüller
         private readonly Dictionary<string, Func<ModulBase>> _fabrikalar = new();
         private readonly Dictionary<string, ModulBase> _moduller = new();
+        private readonly Dictionary<string, BarButtonItem> _dugmeler = new();
         private ModulBase? _aktifModul;
 
         public Kullanici? SeciliKullanici { get; private set; }
@@ -45,8 +46,8 @@ namespace VucutTakip.UI
         private void InitializeComponent()
         {
             Text = "Akıllı Vücut Gelişim ve Beslenme Takip Sistemi";
-            Size = new Size(1280, 800);
-            MinimumSize = new Size(1000, 650);
+            Size = Olcek.Px(1280, 820);
+            MinimumSize = Olcek.Px(1040, 720);
             StartPosition = FormStartPosition.CenterScreen;
             WindowState = FormWindowState.Maximized;
         }
@@ -113,10 +114,17 @@ namespace VucutTakip.UI
         private void ModulEkle(RibbonPageGroup grup, string ad, string baslik, string simge, Func<ModulBase> fabrika)
         {
             _fabrikalar[ad] = fabrika;
-            var dugme = new BarButtonItem { Caption = baslik, RibbonStyle = RibbonItemStyles.Large };
+            var dugme = new BarButtonItem
+            {
+                Caption = baslik,
+                RibbonStyle = RibbonItemStyles.Large,
+                ButtonStyle = BarButtonStyle.Check, // açık olan ekranın düğmesi basılı görünür
+                GroupIndex = 1
+            };
             // DevExpress'in hazır simge kütüphanesinden (DevExpress.Images)
             dugme.ImageOptions.LargeImage = DevExpress.Images.ImageResourceCache.Default.GetImage(simge);
             dugme.ItemClick += (_, _) => ModulAc(ad);
+            _dugmeler[ad] = dugme;
             _ribbon.Items.Add(dugme);
             grup.ItemLinks.Add(dugme);
         }
@@ -132,6 +140,7 @@ namespace VucutTakip.UI
             }
 
             _aktifModul = modul;
+            _dugmeler[ad].Down = true;
             modul.BringToFront();
             modul.Yukle(SeciliKullanici);
             DurumuGuncelle();

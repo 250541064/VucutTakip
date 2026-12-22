@@ -1,4 +1,5 @@
 using DevExpress.XtraEditors;
+using VucutTakip.UI.Yardimcilar;
 
 namespace VucutTakip.UI.Kontroller
 {
@@ -11,15 +12,14 @@ namespace VucutTakip.UI.Kontroller
 
         public BilgiKarti(string baslik)
         {
-            Size = new Size(270, 120);
-            Margin = new Padding(0, 0, 12, 12);
-            Padding = new Padding(14, 10, 14, 10);
+            Dock = DockStyle.Fill;
+            Margin = new Padding(0, 0, Olcek.Px(10), Olcek.Px(10));
+            Padding = new Padding(Olcek.Px(14), Olcek.Px(8), Olcek.Px(14), Olcek.Px(8));
 
-            _aciklama = Etiket(9f, FontStyle.Regular, DockStyle.Top, 22);
-            _deger = Etiket(18f, FontStyle.Bold, DockStyle.Top, 44);
-            _baslik = Etiket(10f, FontStyle.Regular, DockStyle.Top, 24);
+            _aciklama = Etiket(9f, FontStyle.Regular, DockStyle.Top, 20);
+            _deger = Etiket(18f, FontStyle.Bold, DockStyle.Top, 34);
+            _baslik = Etiket(9.5f, FontStyle.Regular, DockStyle.Top, 20);
             _baslik.Text = baslik;
-            _baslik.Appearance.ForeColor = DevExpress.LookAndFeel.DXSkinColors.ForeColors.DisabledText;
 
             // Dock=Top sırası: en son eklenen en üstte
             Controls.Add(_aciklama);
@@ -27,6 +27,8 @@ namespace VucutTakip.UI.Kontroller
             Controls.Add(_baslik);
             Ayarla("-", "");
         }
+
+        public const int Yukseklik = 100; // ölçeklenmemiş piksel; kartın satır yüksekliği
 
         public void Ayarla(string deger, string aciklama, Color? renk = null)
         {
@@ -41,7 +43,7 @@ namespace VucutTakip.UI.Kontroller
             {
                 AutoSizeMode = LabelAutoSizeMode.None,
                 Dock = dock,
-                Height = yukseklik
+                Height = Olcek.Px(yukseklik)
             };
             e.Appearance.Font = new Font("Segoe UI", punto, stil);
             e.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.NoWrap;

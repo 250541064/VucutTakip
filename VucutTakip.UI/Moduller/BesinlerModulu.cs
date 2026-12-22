@@ -47,7 +47,7 @@ namespace VucutTakip.UI.Moduller
             GridHazirla();
 
             Controls.Add(_grid);
-            Controls.Add(new PanelControl { Dock = DockStyle.Right, Width = 12, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder });
+            Controls.Add(Bosluk(DockStyle.Right));
             Controls.Add(FormHazirla());
             _takip.Sifirla(); // alan sınırları ayarlanırken oluşan değişiklikler kullanıcıya ait değil
         }
@@ -89,7 +89,7 @@ namespace VucutTakip.UI.Moduller
 
         private Control FormHazirla()
         {
-            var panel = new PanelControl { Dock = DockStyle.Right, Width = 360 };
+            var panel = new PanelControl { Dock = DockStyle.Right, Width = Olcek.Px(360) };
             var layout = new LayoutControl { Dock = DockStyle.Fill };
             panel.Controls.Add(layout);
 
@@ -108,8 +108,7 @@ namespace VucutTakip.UI.Moduller
             grup.AddItem("Karbonhidrat (g)", _spnKarbonhidrat);
             grup.AddItem("Yağ (g)", _spnYag);
 
-            foreach (var btn in new[] { _btnYeni, _btnKaydet, _btnSil })
-                layout.Root.AddItem(string.Empty, btn).TextVisible = false;
+            DugmeSatiriEkle(layout, _btnYeni, _btnKaydet, _btnSil);
             layout.Root.AddItem(new EmptySpaceItem());
 
             _btnKaydet.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);

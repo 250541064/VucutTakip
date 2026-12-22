@@ -1,5 +1,4 @@
 using DevExpress.Utils;
-using DevExpress.XtraCharts;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.DXErrorProvider;
 using DevExpress.XtraGrid;
@@ -11,6 +10,7 @@ using VucutTakip.Business.Hesaplayicilar;
 using VucutTakip.Business.Servisler;
 using VucutTakip.Entities.Entities;
 using VucutTakip.Entities.Exceptions;
+using VucutTakip.UI.Kontroller;
 using VucutTakip.UI.Yardimcilar;
 
 namespace VucutTakip.UI.Moduller
@@ -25,7 +25,7 @@ namespace VucutTakip.UI.Moduller
 
         private readonly GridControl _grid = new() { Dock = DockStyle.Fill };
         private readonly GridView _gorunum;
-        private readonly ChartControl _grafik = new() { Dock = DockStyle.Fill };
+        private readonly KiloGrafigi _grafik = new();
 
         private readonly DateEdit _dtTarih = new();
         private readonly SpinEdit _spnKilo = new();
@@ -51,20 +51,19 @@ namespace VucutTakip.UI.Moduller
             _takip = new FormTakipcisi(_gorunum, SecileniFormaAktar,
                 _dtTarih, _spnKilo, _spnBel, _spnYag, _spnKas, _txtNot);
             GridHazirla();
-            GrafikHazirla();
 
             // Sağda tam boy form; solda üstte tablo, altta grafik
             var ayirici = new SplitContainerControl
             {
                 Dock = DockStyle.Fill,
                 Horizontal = false,
-                SplitterPosition = 300
+                SplitterPosition = Olcek.Px(240)
             };
             ayirici.Panel1.Controls.Add(_grid);
             ayirici.Panel2.Controls.Add(_grafik);
 
             Controls.Add(ayirici);
-            Controls.Add(new PanelControl { Dock = DockStyle.Right, Width = 12, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder });
+            Controls.Add(Bosluk(DockStyle.Right));
             Controls.Add(FormHazirla());
         }
 
@@ -107,39 +106,9 @@ namespace VucutTakip.UI.Moduller
             return sutun;
         }
 
-        private void GrafikHazirla()
-        {
-            _grafik.Legend.Visibility = DefaultBoolean.False;
-            _grafik.Titles.Add(new ChartTitle { Text = "Kilo değişimi", Font = new Font("Segoe UI", 12f, FontStyle.Bold) });
-
-            var seri = new Series("Kilo", ViewType.Line)
-            {
-                ArgumentScaleType = ScaleType.DateTime,
-                ArgumentDataMember = nameof(Olcum.Tarih)
-            };
-            seri.ValueDataMembers.AddRange(nameof(Olcum.KiloKg));
-            seri.LabelsVisibility = DefaultBoolean.True;
-            seri.Label.TextPattern = "{V:0.0}";
-            if (seri.View is LineSeriesView cizgi)
-            {
-                cizgi.MarkerVisibility = DefaultBoolean.True;
-                cizgi.LineMarkerOptions.Size = 8;
-            }
-            _grafik.Series.Add(seri);
-
-            if (_grafik.Diagram is XYDiagram diyagram)
-            {
-                diyagram.AxisY.WholeRange.AlwaysShowZeroLevel = false;
-                diyagram.AxisY.Title.Text = "kg";
-                diyagram.AxisY.Title.Visibility = DefaultBoolean.True;
-                diyagram.AxisX.DateTimeScaleOptions.MeasureUnit = DateTimeMeasureUnit.Day;
-                diyagram.AxisX.Label.TextPattern = "{A:dd.MM}";
-            }
-        }
-
         private Control FormHazirla()
         {
-            var panel = new PanelControl { Dock = DockStyle.Right, Width = 360 };
+            var panel = new PanelControl { Dock = DockStyle.Right, Width = Olcek.Px(360) };
             var layout = new LayoutControl { Dock = DockStyle.Fill };
             panel.Controls.Add(layout);
 
@@ -158,19 +127,17 @@ namespace VucutTakip.UI.Moduller
             grup.AddItem("Kas kütlesi (kg)", _spnKas);
             var not = grup.AddItem("Not", _txtNot);
             not.SizeConstraintsType = SizeConstraintsType.Custom;
-            not.MinSize = new Size(100, 70);
-            not.MaxSize = new Size(0, 70);
+            not.MinSize = Olcek.Px(100, 70);
+            not.MaxSize = new Size(0, Olcek.Px(70));
 
             var bilgi = new LabelControl
             {
                 Text = "Bel, yağ ve kas alanları isteğe bağlıdır; boş bırakmak için alanı temizleyin.",
                 AutoSizeMode = LabelAutoSizeMode.Vertical
             };
-            bilgi.Appearance.ForeColor = DevExpress.LookAndFeel.DXSkinColors.ForeColors.DisabledText;
             layout.Root.AddItem(string.Empty, bilgi).TextVisible = false;
 
-            foreach (var btn in new[] { _btnYeni, _btnKaydet, _btnSil })
-                layout.Root.AddItem(string.Empty, btn).TextVisible = false;
+            DugmeSatiriEkle(layout, _btnYeni, _btnKaydet, _btnSil);
             layout.Root.AddItem(new EmptySpaceItem());
 
             _btnKaydet.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
@@ -210,8 +177,7 @@ namespace VucutTakip.UI.Moduller
             var liste = _servis.KullaniciyaGore(Kullanici.Id);
 
             _grid.DataSource = liste;
-            _grafik.Series[0].DataSource = liste;
-            HedefCizgisiniGuncelle(liste);
+            _grafik.Goster(liste, _hedefServisi.AktifHedef(Kullanici.Id));
             if (_takip.DegisiklikVar) return; // yarım kalan giriş ekran değişince kaybolmasın
 
             int satir = _gorunum.LocateByValue(nameof(Olcum.Id), odak);
@@ -219,33 +185,6 @@ namespace VucutTakip.UI.Moduller
             else if (liste.Count == 0) FormuTemizle();
             else _gorunum.FocusedRowHandle = 0;
             SecileniFormaAktar();
-        }
-
-        private void HedefCizgisiniGuncelle(List<Olcum> liste)
-        {
-            if (_grafik.Diagram is not XYDiagram diyagram) return;
-            diyagram.AxisY.ConstantLines.Clear();
-
-            var hedef = _hedefServisi.AktifHedef(Kullanici!.Id);
-            var degerler = liste.Select(o => o.KiloKg).ToList();
-
-            if (hedef != null && liste.Count > 0)
-            {
-                var cizgi = new ConstantLine("Hedef", hedef.HedefKiloKg) { ShowInLegend = false };
-                cizgi.Title.Text = $"Hedef: {hedef.HedefKiloKg:0.0} kg";
-                cizgi.Color = Color.SeaGreen;
-                cizgi.LineStyle.DashStyle = DashStyle.Dash;
-                diyagram.AxisY.ConstantLines.Add(cizgi);
-                degerler.Add(hedef.HedefKiloKg);
-            }
-
-            // Eksen aralığını hem ölçümleri hem hedef çizgisini kapsayacak şekilde ayarla
-            if (degerler.Count > 0)
-            {
-                double alt = (double)degerler.Min() - 1, ust = (double)degerler.Max() + 1;
-                diyagram.AxisY.WholeRange.SetMinMaxValues(alt, ust);
-                diyagram.AxisY.VisualRange.SetMinMaxValues(alt, ust);
-            }
         }
 
         private void SecileniFormaAktar()

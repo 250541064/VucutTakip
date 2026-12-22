@@ -58,16 +58,16 @@ namespace VucutTakip.UI.Moduller
             GridHazirla();
             PastaHazirla();
 
-            var sag = new PanelControl { Dock = DockStyle.Right, Width = 380, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
+            var sag = new PanelControl { Dock = DockStyle.Right, Width = Olcek.Px(380), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
             var pastaPaneli = new PanelControl { Dock = DockStyle.Fill };
             pastaPaneli.Controls.Add(_pasta);
             sag.Controls.Add(pastaPaneli);
-            sag.Controls.Add(new PanelControl { Dock = DockStyle.Top, Height = 10, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder });
+            sag.Controls.Add(Bosluk(DockStyle.Top));
             sag.Controls.Add(FormHazirla());
 
             Controls.Add(_grid);
             Controls.Add(UstCubukHazirla());
-            Controls.Add(new PanelControl { Dock = DockStyle.Right, Width = 12, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder });
+            Controls.Add(Bosluk(DockStyle.Right));
             Controls.Add(sag);
         }
 
@@ -75,30 +75,30 @@ namespace VucutTakip.UI.Moduller
 
         private Control UstCubukHazirla()
         {
-            var ust = new PanelControl { Dock = DockStyle.Top, Height = 78, Padding = new Padding(10, 8, 10, 8) };
+            var ust = new PanelControl { Dock = DockStyle.Top, Height = Olcek.Px(78) };
 
-            var btnGeri = new SimpleButton { Text = "◀", Size = new Size(34, 26), Location = new Point(10, 8) };
-            _dtGun.Location = new Point(48, 8);
-            _dtGun.Width = 130;
+            var btnGeri = new SimpleButton { Text = "◀", Size = Olcek.Px(34, 26), Location = new Point(Olcek.Px(10), Olcek.Px(8)) };
+            _dtGun.Location = new Point(Olcek.Px(48), Olcek.Px(8));
+            _dtGun.Width = Olcek.Px(130);
             _dtGun.Properties.MaxValue = DateTime.Today;
             _dtGun.DateTime = DateTime.Today;
-            var btnIleri = new SimpleButton { Text = "▶", Size = new Size(34, 26), Location = new Point(184, 8) };
-            var btnBugun = new SimpleButton { Text = "Bugün", Size = new Size(70, 26), Location = new Point(222, 8) };
+            var btnIleri = new SimpleButton { Text = "▶", Size = Olcek.Px(34, 26), Location = new Point(Olcek.Px(184), Olcek.Px(8)) };
+            var btnBugun = new SimpleButton { Text = "Bugün", Size = Olcek.Px(70, 26), Location = new Point(Olcek.Px(222), Olcek.Px(8)) };
 
             btnGeri.Click += (_, _) => _dtGun.DateTime = SeciliGun.AddDays(-1);
             btnIleri.Click += (_, _) => { if (SeciliGun < DateTime.Today) _dtGun.DateTime = SeciliGun.AddDays(1); };
             btnBugun.Click += (_, _) => _dtGun.DateTime = DateTime.Today;
             _dtGun.EditValueChanged += (_, _) => { _duzenlenenId = 0; _takip.Sifirla(); Yukle(Kullanici); };
 
-            _lblOzet.Location = new Point(310, 12);
+            _lblOzet.Location = new Point(Olcek.Px(310), Olcek.Px(12));
             _lblOzet.Appearance.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
 
-            _kaloriCubugu.Location = new Point(10, 44);
-            _kaloriCubugu.Height = 22;
+            _kaloriCubugu.Location = new Point(Olcek.Px(10), Olcek.Px(44));
+            _kaloriCubugu.Height = Olcek.Px(22);
             _kaloriCubugu.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
             _kaloriCubugu.Properties.ShowTitle = true;
             _kaloriCubugu.Properties.PercentView = true;
-            ust.Resize += (_, _) => _kaloriCubugu.Width = ust.ClientSize.Width - 20;
+            ust.Resize += (_, _) => _kaloriCubugu.Width = ust.ClientSize.Width - Olcek.Px(20);
 
             ust.Controls.AddRange(new Control[] { btnGeri, _dtGun, btnIleri, btnBugun, _lblOzet, _kaloriCubugu });
             return ust;
@@ -161,11 +161,11 @@ namespace VucutTakip.UI.Moduller
 
         private Control FormHazirla()
         {
-            var panel = new PanelControl { Dock = DockStyle.Top, Height = 290 };
+            var panel = new PanelControl { Dock = DockStyle.Top, Height = Olcek.Px(300) };
             var layout = new LayoutControl { Dock = DockStyle.Fill };
 
             // Düğmeler formun altında sabit bir çubukta (içerik uzasa da kaybolmaz)
-            var dugmeler = new DugmeCubugu(_btnYeni, _btnKaydet, _btnSil) { Dock = DockStyle.Bottom, Height = 42 };
+            var dugmeler = new DugmeCubugu(_btnYeni, _btnKaydet, _btnSil) { Dock = DockStyle.Bottom, Height = Olcek.Px(42) };
             panel.Controls.Add(layout);
             panel.Controls.Add(dugmeler);
 

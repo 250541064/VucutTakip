@@ -48,11 +48,11 @@ namespace VucutTakip.UI.Moduller
 
             _lblDurum.Dock = DockStyle.Top;
             _lblDurum.AutoSizeMode = LabelAutoSizeMode.None;
-            _lblDurum.Height = 30;
+            _lblDurum.Height = Olcek.Px(30);
 
-            var alt = new PanelControl { Dock = DockStyle.Bottom, Height = 150, BorderStyle = BorderStyles.NoBorder, Padding = new Padding(0, 10, 0, 0) };
+            var alt = new PanelControl { Dock = DockStyle.Bottom, Height = Olcek.Px(150), BorderStyle = BorderStyles.NoBorder, Padding = new Padding(0, 10, 0, 0) };
             alt.Controls.Add(_txtSoru);
-            alt.Controls.Add(new DugmeCubugu(_btnOneri, _btnGonder, _btnIptal, _btnTemizle) { Dock = DockStyle.Bottom, Height = 46 });
+            alt.Controls.Add(new DugmeCubugu(_btnOneri, _btnGonder, _btnIptal, _btnTemizle) { Dock = DockStyle.Bottom, Height = Olcek.Px(46) });
 
             Controls.Add(_sohbet);
             Controls.Add(_lblDurum);
