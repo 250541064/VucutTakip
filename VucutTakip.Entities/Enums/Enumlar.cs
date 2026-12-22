@@ -1,45 +1,49 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace VucutTakip.Entities.Enums
 {
+    // Display(Name) değerleri arayüzde gösterilecek Türkçe metinlerdir.
+
     public enum Cinsiyet
     {
-        Erkek = 1,
-        Kadin = 2
+        [Display(Name = "Erkek")] Erkek = 1,
+        [Display(Name = "Kadın")] Kadin = 2
     }
 
     /// <summary>Günlük enerji ihtiyacı hesabında kullanılan aktivite seviyesi.</summary>
     public enum AktiviteSeviyesi
     {
-        Hareketsiz = 1,
-        HafifAktif = 2,
-        OrtaAktif = 3,
-        CokAktif = 4,
-        AsiriAktif = 5
+        [Display(Name = "Hareketsiz (masa başı)")] Hareketsiz = 1,
+        [Display(Name = "Hafif aktif (haftada 1-3 gün)")] HafifAktif = 2,
+        [Display(Name = "Orta aktif (haftada 3-5 gün)")] OrtaAktif = 3,
+        [Display(Name = "Çok aktif (haftada 6-7 gün)")] CokAktif = 4,
+        [Display(Name = "Aşırı aktif (ağır iş / günde 2 antrenman)")] AsiriAktif = 5
     }
 
     public enum OgunTuru
     {
-        Kahvalti = 1,
-        OgleYemegi = 2,
-        AksamYemegi = 3,
-        AraOgun = 4
+        [Display(Name = "Kahvaltı")] Kahvalti = 1,
+        [Display(Name = "Öğle yemeği")] OgleYemegi = 2,
+        [Display(Name = "Akşam yemeği")] AksamYemegi = 3,
+        [Display(Name = "Ara öğün")] AraOgun = 4
     }
 
     public enum HedefTuru
     {
-        KiloVer = 1,
-        KiloKoru = 2,
-        KiloAl = 3
+        [Display(Name = "Kilo vermek")] KiloVer = 1,
+        [Display(Name = "Kiloyu korumak")] KiloKoru = 2,
+        [Display(Name = "Kilo almak")] KiloAl = 3
     }
 
     public enum BesinKategorisi
     {
-        Tahil = 1,
-        SebzeMeyve = 2,
-        EtTavukBalik = 3,
-        SutUrunleri = 4,
-        Baklagil = 5,
-        Kuruyemis = 6,
-        Icecek = 7,
-        Diger = 8
+        [Display(Name = "Tahıl")] Tahil = 1,
+        [Display(Name = "Sebze / Meyve")] SebzeMeyve = 2,
+        [Display(Name = "Et / Tavuk / Balık")] EtTavukBalik = 3,
+        [Display(Name = "Süt ürünleri")] SutUrunleri = 4,
+        [Display(Name = "Baklagil")] Baklagil = 5,
+        [Display(Name = "Kuruyemiş")] Kuruyemis = 6,
+        [Display(Name = "İçecek")] Icecek = 7,
+        [Display(Name = "Diğer")] Diger = 8
     }
 }

@@ -1,3 +1,5 @@
+using DevExpress.LookAndFeel;
+using DevExpress.XtraEditors;
 using VucutTakip.Business;
 using VucutTakip.Business.Exceptions;
 
@@ -10,13 +12,17 @@ namespace VucutTakip.UI
         {
             ApplicationConfiguration.Initialize();
 
+            // DevExpress görünüm ayarları
+            WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.5f);
+            UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+
             try
             {
                 UygulamaBaslatici.Baslat();
             }
             catch (IslemException ex)
             {
-                MessageBox.Show(ex.Message, "Başlatma hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                XtraMessageBox.Show(ex.Message, "Başlatma hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
