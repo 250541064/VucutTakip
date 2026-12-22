@@ -29,8 +29,7 @@ namespace VucutTakip.Business.Servisler
         {
             varlik.Dogrula();          // çok biçimli çağrı: her varlık kendi kuralını uygular
             EkKontrol(varlik, yeniKayit: true);
-            Calistir(() => Repo.Ekle(varlik));
-            EklemeSonrasi(varlik);
+            Calistir(() => Yaz(varlik, yeniKayit: true));
         }
 
         public void Guncelle(T varlik)
@@ -39,8 +38,7 @@ namespace VucutTakip.Business.Servisler
                 throw new DogrulamaException("Kayıt", "Güncellenecek kayıt seçilmedi.");
             varlik.Dogrula();
             EkKontrol(varlik, yeniKayit: false);
-            Calistir(() => Repo.Guncelle(varlik));
-            EklemeSonrasi(varlik);
+            Calistir(() => Yaz(varlik, yeniKayit: false));
         }
 
         public void Sil(int id)
@@ -52,7 +50,13 @@ namespace VucutTakip.Business.Servisler
         // Alt sınıfların isteğe bağlı olarak ezdiği kancalar
         protected virtual void EkKontrol(T varlik, bool yeniKayit) { }
         protected virtual void SilmeKontrol(int id) { }
-        protected virtual void EklemeSonrasi(T varlik) { }
+
+        /// <summary>Kaydın veritabanına yazılması; birden çok kaydı birlikte yazması gereken servis ezer.</summary>
+        protected virtual void Yaz(T varlik, bool yeniKayit)
+        {
+            if (yeniKayit) Repo.Ekle(varlik);
+            else Repo.Guncelle(varlik);
+        }
 
         // ---- Hata yönetimi ----
         protected static void Calistir(Action islem) => Calistir(() => { islem(); return true; });

@@ -1,3 +1,5 @@
+using VucutTakip.Entities.Enums;
+
 namespace VucutTakip.Business.Modeller
 {
     /// <summary>Bir günün beslenme özeti (arayüzde gösterilir).</summary>
@@ -25,31 +27,44 @@ namespace VucutTakip.Business.Modeller
         public string BmrFormulu { get; init; } = "";
         public decimal GunlukIhtiyac { get; init; }
         public decimal HedefKalori { get; init; }
+        public string KaloriAciklamasi { get; init; } = "";
+        public string? KaloriUyarisi { get; init; }
         public decimal? HedefKilo { get; init; }
         public decimal? HedefeKalanKilo => HedefKilo.HasValue && OlcumVar ? SonKilo - HedefKilo.Value : null;
     }
-}
 
-namespace VucutTakip.Business.Modeller
-{
     /// <summary>Bir hedefin ne kadarının tamamlandığını gösteren hesaplanmış bilgi.</summary>
     public class HedefIlerlemesi
     {
+        /// <summary>Kilo koruma hedefinde kabul edilen sapma (kg).</summary>
+        public const decimal KorumaPayi = 2m;
+
+        public HedefTuru Tur { get; init; }
         public decimal? BaslangicKilo { get; init; }
         public decimal? GuncelKilo { get; init; }
         public decimal HedefKilo { get; init; }
         public int KalanGun { get; init; }
 
-        /// <summary>0–100 arası tamamlanma yüzdesi; ölçüm yoksa null.</summary>
+        /// <summary>Kilo koruma hedefinde güncel kilo ±2 kg aralığında mı?</summary>
+        public bool AraliktaMi => GuncelKilo is decimal g && Math.Abs(g - HedefKilo) <= KorumaPayi;
+
+        /// <summary>
+        /// 0–100 arası tamamlanma yüzdesi; ölçüm yoksa null.
+        /// Kilo korumada ara değer yoktur: aralıktaysa 100, değilse 0.
+        /// </summary>
         public decimal? Yuzde
         {
             get
             {
                 if (BaslangicKilo is not decimal bas || GuncelKilo is not decimal guncel) return null;
-                decimal toplam = bas - HedefKilo;
-                if (toplam == 0) return 100;
-                decimal yuzde = (bas - guncel) / toplam * 100m;
-                return Math.Clamp(Math.Round(yuzde, 0), 0, 100);
+                if (Tur == HedefTuru.KiloKoru) return AraliktaMi ? 100 : 0;
+
+                // Kilo almayı da kilo verme yönünde düşünmek için işaret çevrilir
+                int yon = Tur == HedefTuru.KiloVer ? 1 : -1;
+                decimal toplam = (bas - HedefKilo) * yon, alinan = (bas - guncel) * yon;
+                if (alinan >= toplam) return 100; // hedefe ulaşıldı ya da aşıldı
+                if (toplam <= 0) return 0;        // başlangıç zaten hedefteydi, sonradan uzaklaşıldı
+                return Math.Clamp(Math.Floor(alinan / toplam * 100m), 0, 99);
             }
         }
 

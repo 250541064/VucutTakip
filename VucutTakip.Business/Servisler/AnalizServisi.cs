@@ -7,12 +7,16 @@ namespace VucutTakip.Business.Servisler
     /// <summary>Ölçüm, hedef ve öğün verilerini birleştirerek özet/analiz üretir.</summary>
     public class AnalizServisi
     {
-        private readonly OlcumServisi _olcumServisi = new();
-        private readonly HedefServisi _hedefServisi = new();
-        private readonly OgunKaydiServisi _ogunServisi = new();
+        private readonly OlcumServisi _olcumServisi;
+        private readonly HedefServisi _hedefServisi;
+        private readonly OgunKaydiServisi _ogunServisi;
 
-        // Arayüz tipinde alan: hangi formülün kullanılacağı dışarıdan değiştirilebilir
-        public IBmrHesaplayici BmrHesaplayici { get; set; } = new MifflinStJeorHesaplayici();
+        public AnalizServisi(OlcumServisi? olcum = null, HedefServisi? hedef = null, OgunKaydiServisi? ogun = null)
+        {
+            _olcumServisi = olcum ?? new OlcumServisi();
+            _hedefServisi = hedef ?? new HedefServisi();
+            _ogunServisi = ogun ?? new OgunKaydiServisi();
+        }
 
         public static List<IBmrHesaplayici> Formuller { get; } = new()
         {
@@ -29,8 +33,10 @@ namespace VucutTakip.Business.Servisler
                 return new VucutDurumu { OlcumVar = false, HedefKilo = hedef?.HedefKiloKg };
 
             decimal bki = VucutHesaplari.Bki(son.KiloKg, kullanici.BoyCm);
-            decimal bmr = BmrHesaplayici.Hesapla(kullanici, son.KiloKg);
+            var formul = HesapAyarlari.BmrHesaplayici; // bütün ekranlarda ortak seçim
+            decimal bmr = formul.Hesapla(kullanici, son.KiloKg);
             decimal ihtiyac = VucutHesaplari.GunlukEnerjiIhtiyaci(bmr, kullanici.AktiviteSeviyesi);
+            var plan = KaloriPlanlayici.Hesapla(ihtiyac, kullanici.Cinsiyet, hedef, son.KiloKg);
 
             return new VucutDurumu
             {
@@ -40,9 +46,11 @@ namespace VucutTakip.Business.Servisler
                 Bki = bki,
                 BkiSinifi = VucutHesaplari.BkiSinifi(bki),
                 Bmr = bmr,
-                BmrFormulu = BmrHesaplayici.FormulAdi,
+                BmrFormulu = formul.FormulAdi,
                 GunlukIhtiyac = ihtiyac,
-                HedefKalori = VucutHesaplari.HedefeGoreKalori(ihtiyac, hedef?.HedefTuru),
+                HedefKalori = plan.Kalori,
+                KaloriAciklamasi = plan.Aciklama,
+                KaloriUyarisi = plan.Uyari,
                 HedefKilo = hedef?.HedefKiloKg
             };
         }
@@ -72,10 +80,15 @@ namespace VucutTakip.Business.Servisler
         {
             var olcumler = _olcumServisi.KullaniciyaGore(hedef.KullaniciId); // tarihe göre artan
             var baslangic = olcumler.LastOrDefault(o => o.Tarih <= hedef.BaslangicTarihi) ?? olcumler.FirstOrDefault();
-            var guncel = olcumler.LastOrDefault();
+            
+            // Kapanmış hedefin sonucu, sonraki ölçümlerle değişmesin
+            var guncel = hedef.KapanisTarihi is DateTime kapanis
+                ? olcumler.LastOrDefault(o => o.Tarih <= kapanis) ?? baslangic
+                : olcumler.LastOrDefault();
 
             return new HedefIlerlemesi
             {
+                Tur = hedef.HedefTuru,
                 BaslangicKilo = baslangic?.KiloKg,
                 GuncelKilo = guncel?.KiloKg,
                 HedefKilo = hedef.HedefKiloKg,

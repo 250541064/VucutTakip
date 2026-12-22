@@ -15,14 +15,6 @@ namespace VucutTakip.Business.Hesaplayicilar
             [AktiviteSeviyesi.AsiriAktif] = 1.9m
         };
 
-        // Hedefe göre günlük kalori farkı
-        private static readonly Dictionary<HedefTuru, int> HedefKaloriFarki = new()
-        {
-            [HedefTuru.KiloVer] = -500,
-            [HedefTuru.KiloKoru] = 0,
-            [HedefTuru.KiloAl] = 300
-        };
-
         public static decimal Bki(decimal kiloKg, decimal boyCm)
         {
             if (kiloKg <= 0 || boyCm <= 0) return 0;
@@ -30,7 +22,7 @@ namespace VucutTakip.Business.Hesaplayicilar
             return Math.Round(kiloKg / (boyM * boyM), 1);
         }
 
-        /// <summary>Dünya Sağlık Örgütü yetişkin BKİ sınıflandırması.</summary>
+        /// <summary>Dünya Sağlık Örgütü yetişkin BKİ sınıflandırması (yalnızca 18 yaş ve üstü).</summary>
         public static string BkiSinifi(decimal bki) => bki switch
         {
             <= 0m => "-",
@@ -48,11 +40,5 @@ namespace VucutTakip.Business.Hesaplayicilar
         /// <summary>Günlük toplam enerji ihtiyacı (TDEE) = BMR × aktivite katsayısı.</summary>
         public static decimal GunlukEnerjiIhtiyaci(decimal bmr, AktiviteSeviyesi seviye) =>
             Math.Round(bmr * AktiviteKatsayisi(seviye), 0);
-
-        public static decimal HedefeGoreKalori(decimal gunlukIhtiyac, HedefTuru? hedef)
-        {
-            int fark = hedef.HasValue && HedefKaloriFarki.TryGetValue(hedef.Value, out var f) ? f : 0;
-            return Math.Max(1200m, gunlukIhtiyac + fark); // güvenlik için alt sınır
-        }
     }
 }
