@@ -17,6 +17,7 @@ namespace VucutTakip.UI
             WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.5f);
             UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
             WindowsFormsSettings.SetAccentColor(Tema.Mavi); // düğme ve seçimler tasarımın mavisinde
+            WindowsFormsSettings.ScrollUIMode = ScrollUIMode.Fluent; // kaydırma çubuğu yalnızca gerektiğinde görünür
             Turkce.Uygula();
 
             try

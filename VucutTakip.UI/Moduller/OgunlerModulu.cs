@@ -6,7 +6,6 @@ using DevExpress.XtraEditors.DXErrorProvider;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
-using DevExpress.XtraLayout;
 using VucutTakip.Business.Servisler;
 using VucutTakip.Entities.Entities;
 using VucutTakip.Entities.Enums;
@@ -58,70 +57,77 @@ namespace VucutTakip.UI.Moduller
             GridHazirla();
             PastaHazirla();
 
-            var sag = new PanelControl { Dock = DockStyle.Right, Width = Olcek.Px(380), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
-            var pastaPaneli = new PanelControl { Dock = DockStyle.Fill };
-            pastaPaneli.Controls.Add(_pasta);
-            sag.Controls.Add(pastaPaneli);
-            sag.Controls.Add(Bosluk(DockStyle.Top));
-            sag.Controls.Add(FormHazirla());
+            var pastaAlani = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Zemin };
+            pastaAlani.Controls.Add(_pasta);
+            pastaAlani.Controls.Add(Tema.Etiket("Kalori kaynağı", 13f, FontStyle.Bold));
 
             Controls.Add(_grid);
             Controls.Add(UstCubukHazirla());
-            Controls.Add(Bosluk(DockStyle.Right));
-            Controls.Add(sag);
+            Controls.Add(Aralik(DockStyle.Right, 28));
+            Controls.Add(SagSutun(FormHazirla(), pastaAlani));
         }
 
         // ---------- Arayüz kurulumu ----------
 
         private Control UstCubukHazirla()
         {
-            var ust = new PanelControl { Dock = DockStyle.Top, Height = Olcek.Px(78) };
+            var ust = new Panel { Dock = DockStyle.Top, Height = Olcek.Px(112), BackColor = Tema.Zemin };
+            var baslik = Tema.Etiket(Baslik, 16f, FontStyle.Bold);
+            baslik.Dock = DockStyle.None;
+            baslik.AutoSizeMode = LabelAutoSizeMode.None;
+            baslik.SetBounds(0, 0, Olcek.Px(130), Olcek.Px(34));
 
-            var btnGeri = new SimpleButton { Text = "◀", Size = Olcek.Px(34, 26), Location = new Point(Olcek.Px(10), Olcek.Px(8)) };
-            _dtGun.Location = new Point(Olcek.Px(48), Olcek.Px(8));
-            _dtGun.Width = Olcek.Px(130);
+            _dtGun.Properties.AutoHeight = false;
             _dtGun.Properties.MaxValue = DateTime.Today;
             _dtGun.DateTime = DateTime.Today;
-            var btnIleri = new SimpleButton { Text = "▶", Size = Olcek.Px(34, 26), Location = new Point(Olcek.Px(184), Olcek.Px(8)) };
-            var btnBugun = new SimpleButton { Text = "Bugün", Size = Olcek.Px(70, 26), Location = new Point(Olcek.Px(222), Olcek.Px(8)) };
+            var btnGeri = new SimpleButton { Text = "◀", AccessibleName = "Önceki gün" };
+            var btnIleri = new SimpleButton { Text = "▶", AccessibleName = "Sonraki gün" };
+            var btnBugun = new SimpleButton { Text = "Bugün" };
+            int x = Olcek.Px(136);
+            foreach (var (kontrol, genislik) in new (Control, int)[] { (btnGeri, 36), (_dtGun, 130), (btnIleri, 36), (btnBugun, 76) })
+            {
+                kontrol.SetBounds(x, 0, Olcek.Px(genislik), Olcek.Px(32));
+                x = kontrol.Right + Olcek.Px(6);
+                if (kontrol is SimpleButton dugme) Tema.Ikincil(dugme);
+            }
 
             btnGeri.Click += (_, _) => _dtGun.DateTime = SeciliGun.AddDays(-1);
             btnIleri.Click += (_, _) => { if (SeciliGun < DateTime.Today) _dtGun.DateTime = SeciliGun.AddDays(1); };
             btnBugun.Click += (_, _) => _dtGun.DateTime = DateTime.Today;
             _dtGun.EditValueChanged += (_, _) => { _duzenlenenId = 0; _takip.Sifirla(); Yukle(Kullanici); TarihSecildiBildir(SeciliGun); };
 
-            _lblOzet.Location = new Point(Olcek.Px(310), Olcek.Px(12));
-            _lblOzet.Appearance.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
+            _lblOzet.Location = new Point(0, Olcek.Px(44));
+            _lblOzet.Appearance.Font = Tema.Yazi(10.5f);
+            _lblOzet.Appearance.ForeColor = Tema.SolukMetin;
 
-            _kaloriCubugu.Location = new Point(Olcek.Px(10), Olcek.Px(44));
-            _kaloriCubugu.Height = Olcek.Px(22);
-            _kaloriCubugu.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+            _kaloriCubugu.Location = new Point(0, Olcek.Px(72));
+            _kaloriCubugu.Height = Olcek.Px(24);
             _kaloriCubugu.Properties.ShowTitle = true;
             _kaloriCubugu.Properties.PercentView = true;
-            ust.Resize += (_, _) => _kaloriCubugu.Width = ust.ClientSize.Width - Olcek.Px(20);
+            ust.Resize += (_, _) => _kaloriCubugu.Width = ust.ClientSize.Width;
 
-            ust.Controls.AddRange(new Control[] { btnGeri, _dtGun, btnIleri, btnBugun, _lblOzet, _kaloriCubugu });
+            ust.Controls.AddRange(new Control[] { baslik, btnGeri, _dtGun, btnIleri, btnBugun, _lblOzet, _kaloriCubugu });
             return ust;
         }
 
         private void GridHazirla()
         {
+            Tema.TabloBicimle(_gorunum);
             _gorunum.OptionsBehavior.Editable = false;
             _gorunum.OptionsBehavior.AutoPopulateColumns = false;
             _gorunum.OptionsView.ShowGroupPanel = false;
             _gorunum.OptionsView.ShowFooter = true;
-            _gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
             _gorunum.OptionsBehavior.AutoExpandAllGroups = true;
 
             var ogun = Sutun(nameof(OgunKaydi.OgunTuru), "Öğün", 110);
             ogun.ColumnEdit = EnumMetin.Repo<OgunTuru>();
             ogun.GroupIndex = 0; // öğünlere göre gruplu liste
             ogun.SortMode = DevExpress.XtraGrid.ColumnSortMode.Value; // Kahvaltı → Öğle → Akşam → Ara öğün
-            Sutun("Besin.Ad", "Besin", 200);
-            Sutun(nameof(OgunKaydi.MiktarGram), "Miktar (g)", 80, "0");
-            var kalori = Sutun(nameof(OgunKaydi.Kalori), "Kalori (kcal)", 90, "0");
-            var protein = Sutun(nameof(OgunKaydi.Protein), "Protein (g)", 80, "0.0");
-            var kh = Sutun(nameof(OgunKaydi.Karbonhidrat), "Karbonhidrat (g)", 100, "0.0");
+            Sutun("Besin.Ad", "Besin", 150);
+            Sutun(nameof(OgunKaydi.MiktarGram), "Miktar (g)", 90, "0");
+            var kalori = Sutun(nameof(OgunKaydi.Kalori), "Kalori (kcal)", 105, "0");
+            var protein = Sutun(nameof(OgunKaydi.Protein), "Protein (g)", 95, "0.0");
+            var kh = Sutun(nameof(OgunKaydi.Karbonhidrat), "Karbonhidrat (g)", 130, "0.0");
             var yag = Sutun(nameof(OgunKaydi.Yag), "Yağ (g)", 70, "0.0");
 
             // Alt satırda günlük toplamlar, grup satırlarında öğün toplamı
@@ -147,7 +153,9 @@ namespace VucutTakip.UI.Moduller
 
         private void PastaHazirla()
         {
-            _pasta.Titles.Add(new ChartTitle { Text = "Kalori kaynağı (makrolar)", Font = new Font("Segoe UI", 11f, FontStyle.Bold) });
+            _pasta.BackColor = Tema.Zemin;
+            _pasta.BorderOptions.Visibility = DefaultBoolean.False;
+            _pasta.Legend.Border.Visibility = DefaultBoolean.False;
             _pasta.Legend.AlignmentHorizontal = LegendAlignmentHorizontal.Center;
             _pasta.Legend.AlignmentVertical = LegendAlignmentVertical.BottomOutside;
             _pasta.Legend.Direction = LegendDirection.LeftToRight;
@@ -161,14 +169,6 @@ namespace VucutTakip.UI.Moduller
 
         private Control FormHazirla()
         {
-            var panel = new PanelControl { Dock = DockStyle.Top, Height = Olcek.Px(300) };
-            var layout = new LayoutControl { Dock = DockStyle.Fill };
-
-            // Düğmeler formun altında sabit bir çubukta (içerik uzasa da kaybolmaz)
-            var dugmeler = new DugmeCubugu(_btnYeni, _btnKaydet, _btnSil) { Dock = DockStyle.Bottom, Height = Olcek.Px(42) };
-            panel.Controls.Add(layout);
-            panel.Controls.Add(dugmeler);
-
             EnumMetin.Doldur<OgunTuru>(_cmbOgun.Properties);
 
             _besinSecici.Properties.DisplayMember = nameof(Besin.Ad);
@@ -189,23 +189,25 @@ namespace VucutTakip.UI.Moduller
             _spnMiktar.Properties.DisplayFormat.FormatType = FormatType.Numeric;
             _spnMiktar.Properties.DisplayFormat.FormatString = "0";
 
-            _lblOnizleme.Appearance.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
+            _lblOnizleme.Appearance.Font = Tema.Yazi(10f, FontStyle.Bold);
+            _lblOnizleme.Appearance.ForeColor = Tema.Metin;
+            _lblOnizleme.Appearance.TextOptions.VAlignment = VertAlignment.Center;
             _besinSecici.EditValueChanged += (_, _) => OnizlemeGuncelle();
             _spnMiktar.EditValueChanged += (_, _) => OnizlemeGuncelle();
 
-            var grup = layout.Root.AddGroup("Öğün kaydı");
-            grup.AddItem("Öğün", _cmbOgun);
-            grup.AddItem("Besin", _besinSecici);
-            grup.AddItem("Miktar (g)", _spnMiktar);
-            grup.AddItem("Hesaplanan", _lblOnizleme);
+            var form = new FormKutusu("Öğün kaydı");
+            form.Alan("Öğün", _cmbOgun);
+            form.Alan("Besin", _besinSecici);
+            form.Alan("Miktar (g)", _spnMiktar);
             _lblOnizleme.AutoSizeMode = LabelAutoSizeMode.None;
             _lblOnizleme.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
+            form.Alan("Hesaplanan", _lblOnizleme, 40);
+            form.Dugmeler(_btnYeni, _btnKaydet, _btnSil);
 
-            _btnKaydet.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             _btnYeni.Click += (_, _) => { if (_takip.VazgecilebilirMi()) FormuTemizle(); };
             _btnKaydet.Click += (_, _) => Kaydet();
             _btnSil.Click += (_, _) => Sil();
-            return panel;
+            return form;
         }
 
         // ---------- Veri ----------
@@ -275,9 +277,9 @@ namespace VucutTakip.UI.Moduller
             seri.Points.Clear();
             if (kayitlar.Count > 0)
             {
-                seri.Points.Add(new SeriesPoint("Protein", (double)(ozet.Protein * 4)));
-                seri.Points.Add(new SeriesPoint("Karbonhidrat", (double)(ozet.Karbonhidrat * 4)));
-                seri.Points.Add(new SeriesPoint("Yağ", (double)(ozet.Yag * 9)));
+                seri.Points.Add(new SeriesPoint("Protein", (double)(ozet.Protein * 4)) { Color = Tema.Mavi });
+                seri.Points.Add(new SeriesPoint("Karbonhidrat", (double)(ozet.Karbonhidrat * 4)) { Color = Tema.Sari });
+                seri.Points.Add(new SeriesPoint("Yağ", (double)(ozet.Yag * 9)) { Color = Tema.OrtaMavi });
             }
         }
 

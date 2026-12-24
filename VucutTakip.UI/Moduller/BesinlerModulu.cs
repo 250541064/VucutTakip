@@ -4,11 +4,11 @@ using DevExpress.XtraEditors.DXErrorProvider;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
-using DevExpress.XtraLayout;
 using VucutTakip.Business.Servisler;
 using VucutTakip.Entities.Entities;
 using VucutTakip.Entities.Enums;
 using VucutTakip.Entities.Exceptions;
+using VucutTakip.UI.Kontroller;
 using VucutTakip.UI.Yardimcilar;
 
 namespace VucutTakip.UI.Moduller
@@ -47,32 +47,28 @@ namespace VucutTakip.UI.Moduller
             GridHazirla();
 
             Controls.Add(_grid);
-            Controls.Add(Bosluk(DockStyle.Right));
-            Controls.Add(FormHazirla());
+            Controls.Add(SayfaBasligi(Baslik, "Değerler 100 gram içindir.", AramaKutusu(_grid, "Besin ara...")));
+            Controls.Add(Aralik(DockStyle.Right, 28));
+            Controls.Add(SagSutun(FormHazirla()));
             _takip.Sifirla(); // alan sınırları ayarlanırken oluşan değişiklikler kullanıcıya ait değil
         }
 
         private void GridHazirla()
         {
+            Tema.TabloBicimle(_gorunum);
             _gorunum.OptionsBehavior.Editable = false;
             _gorunum.OptionsBehavior.AutoPopulateColumns = false;
             _gorunum.OptionsDetail.EnableMasterViewMode = false; // ilişkili listeleri alt tablo olarak gösterme
             _gorunum.OptionsView.ShowGroupPanel = true;
             _gorunum.GroupPanelText = "Gruplamak için bir sütun başlığını buraya sürükleyin";
-            _gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
-            _gorunum.OptionsFind.AlwaysVisible = true;
-            _gorunum.OptionsFind.FindNullPrompt = "Besin ara...";
 
-            Sutun(nameof(Besin.Ad), "Besin", 200);
+            Sutun(nameof(Besin.Ad), "Besin", 180);
             var kategori = Sutun(nameof(Besin.Kategori), "Kategori", 140);
             kategori.ColumnEdit = EnumMetin.Repo<BesinKategorisi>();
             Sutun(nameof(Besin.Kalori100g), "Kalori (kcal)", 90, "0");
             Sutun(nameof(Besin.Protein100g), "Protein (g)", 80, "0.0");
-            Sutun(nameof(Besin.Karbonhidrat100g), "Karbonhidrat (g)", 100, "0.0");
+            Sutun(nameof(Besin.Karbonhidrat100g), "Karbonhidrat (g)", 130, "0.0");
             Sutun(nameof(Besin.Yag100g), "Yağ (g)", 70, "0.0");
-
-            _gorunum.ViewCaption = "Değerler 100 gram içindir";
-            _gorunum.OptionsView.ShowViewCaption = true;
         }
 
         private GridColumn Sutun(string alan, string baslik, int genislik, string? bicim = null)
@@ -89,10 +85,6 @@ namespace VucutTakip.UI.Moduller
 
         private Control FormHazirla()
         {
-            var panel = new PanelControl { Dock = DockStyle.Right, Width = Olcek.Px(360) };
-            var layout = new LayoutControl { Dock = DockStyle.Fill };
-            panel.Controls.Add(layout);
-
             EnumMetin.Doldur<BesinKategorisi>(_cmbKategori.Properties);
             _txtAd.Properties.MaxLength = 100;
             SayiAlani(_spnKalori, 900, 1m, "0");
@@ -100,22 +92,20 @@ namespace VucutTakip.UI.Moduller
             SayiAlani(_spnKarbonhidrat, 100, 0.1m, "0.0");
             SayiAlani(_spnYag, 100, 0.1m, "0.0");
 
-            var grup = layout.Root.AddGroup("Besin bilgileri (100 g için)");
-            grup.AddItem("Ad", _txtAd);
-            grup.AddItem("Kategori", _cmbKategori);
-            grup.AddItem("Kalori (kcal)", _spnKalori);
-            grup.AddItem("Protein (g)", _spnProtein);
-            grup.AddItem("Karbonhidrat (g)", _spnKarbonhidrat);
-            grup.AddItem("Yağ (g)", _spnYag);
+            var form = new FormKutusu("Besin bilgileri (100 g için)");
+            form.Alan("Ad", _txtAd);
+            form.Alan("Kategori", _cmbKategori);
+            form.Alan("Kalori (kcal)", _spnKalori);
+            form.Alan("Protein (g)", _spnProtein);
+            form.Alan("Karbonhidrat (g)", _spnKarbonhidrat);
+            form.Alan("Yağ (g)", _spnYag);
 
-            DugmeSatiriEkle(layout, _btnYeni, _btnKaydet, _btnSil);
-            layout.Root.AddItem(new EmptySpaceItem());
+            form.Dugmeler(_btnYeni, _btnKaydet, _btnSil);
 
-            _btnKaydet.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             _btnYeni.Click += (_, _) => { if (_takip.VazgecilebilirMi()) FormuTemizle(); };
             _btnKaydet.Click += (_, _) => Kaydet();
             _btnSil.Click += (_, _) => Sil();
-            return panel;
+            return form;
         }
 
         private static void SayiAlani(SpinEdit alan, decimal max, decimal artis, string bicim)
@@ -135,6 +125,7 @@ namespace VucutTakip.UI.Moduller
             if (_takip.DegisiklikVar) return; // yarım kalan giriş ekran değişince kaybolmasın
             int satir = _gorunum.LocateByValue(nameof(Besin.Id), odak);
             if (satir >= 0) _gorunum.FocusedRowHandle = satir;
+            else if (_gorunum.RowCount == 0) FormuTemizle(); // aramada gösterilecek besin kalmadıysa silinen kayıt formda durmasın
             SecileniFormaAktar();
         }
 

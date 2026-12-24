@@ -3,8 +3,8 @@ using VucutTakip.UI.Yardimcilar;
 
 namespace VucutTakip.UI.Kontroller
 {
-    /// <summary>Özet panelinde bir değeri (ör. "Son kilo: 72,5 kg") büyük puntoyla gösteren kart.</summary>
-    public class BilgiKarti : PanelControl
+    /// <summary>Bir değeri (ör. "Kilo değişimi: -1,1 kg") büyük puntoyla gösteren kart.</summary>
+    public class BilgiKarti : Kutu
     {
         private readonly LabelControl _baslik;
         private readonly LabelControl _deger;
@@ -13,12 +13,12 @@ namespace VucutTakip.UI.Kontroller
         public BilgiKarti(string baslik)
         {
             Dock = DockStyle.Fill;
-            Margin = new Padding(0, 0, Olcek.Px(10), Olcek.Px(10));
-            Padding = new Padding(Olcek.Px(14), Olcek.Px(8), Olcek.Px(14), Olcek.Px(8));
+            Margin = new Padding(0, 0, Olcek.Px(14), 0);
+            Padding = new Padding(Olcek.Px(16), Olcek.Px(12), Olcek.Px(16), Olcek.Px(12));
 
-            _aciklama = Etiket(9f, FontStyle.Regular, DockStyle.Top, 20);
-            _deger = Etiket(18f, FontStyle.Bold, DockStyle.Top, 34);
-            _baslik = Etiket(9.5f, FontStyle.Regular, DockStyle.Top, 20);
+            _aciklama = Etiket(9f, FontStyle.Regular, 20, Tema.SolukMetin);
+            _deger = Etiket(18f, FontStyle.Bold, 36, Tema.Metin);
+            _baslik = Etiket(9.5f, FontStyle.Regular, 20, Tema.SolukMetin);
             _baslik.Text = baslik;
 
             // Dock=Top sırası: en son eklenen en üstte
@@ -34,18 +34,19 @@ namespace VucutTakip.UI.Kontroller
         {
             _deger.Text = deger;
             _aciklama.Text = aciklama;
-            _deger.Appearance.ForeColor = renk ?? Color.Empty;
+            _deger.Appearance.ForeColor = renk ?? Tema.Metin;
         }
 
-        private static LabelControl Etiket(float punto, FontStyle stil, DockStyle dock, int yukseklik)
+        private static LabelControl Etiket(float punto, FontStyle stil, int yukseklik, Color renk)
         {
             var e = new LabelControl
             {
                 AutoSizeMode = LabelAutoSizeMode.None,
-                Dock = dock,
+                Dock = DockStyle.Top,
                 Height = Olcek.Px(yukseklik)
             };
-            e.Appearance.Font = new Font("Segoe UI", punto, stil);
+            e.Appearance.Font = Tema.Yazi(punto, stil);
+            e.Appearance.ForeColor = renk;
             e.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.NoWrap;
             e.Appearance.TextOptions.Trimming = DevExpress.Utils.Trimming.EllipsisCharacter;
             return e;

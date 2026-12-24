@@ -3,11 +3,11 @@ using DevExpress.XtraEditors.DXErrorProvider;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
-using DevExpress.XtraLayout;
 using VucutTakip.Business.Servisler;
 using VucutTakip.Entities.Entities;
 using VucutTakip.Entities.Enums;
 using VucutTakip.Entities.Exceptions;
+using VucutTakip.UI.Kontroller;
 using VucutTakip.UI.Yardimcilar;
 
 namespace VucutTakip.UI.Moduller
@@ -45,23 +45,21 @@ namespace VucutTakip.UI.Moduller
                 _txtAd, _txtSoyad, _dtDogum, _cmbCinsiyet, _spnBoy, _cmbAktivite);
             GridHazirla();
 
-            var formPaneli = FormHazirla();
             Controls.Add(_grid);
-            Controls.Add(Bosluk(DockStyle.Right));
-            Controls.Add(formPaneli);
+            Controls.Add(SayfaBasligi(Baslik, sag: AramaKutusu(_grid, "Kullanıcı ara...")));
+            Controls.Add(Aralik(DockStyle.Right, 28));
+            Controls.Add(SagSutun(FormHazirla()));
             _takip.Sifirla(); // alan sınırları ayarlanırken oluşan değişiklikler kullanıcıya ait değil
         }
 
         private void GridHazirla()
         {
+            Tema.TabloBicimle(_gorunum);
             _gorunum.OptionsBehavior.Editable = false;
             _gorunum.OptionsBehavior.AutoPopulateColumns = false;
             _gorunum.OptionsDetail.EnableMasterViewMode = false; // ilişkili listeleri alt tablo olarak gösterme
             _gorunum.OptionsView.ShowGroupPanel = false;
             _gorunum.OptionsView.ShowAutoFilterRow = true;
-            _gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
-            _gorunum.OptionsFind.AlwaysVisible = true;
-            _gorunum.OptionsFind.FindNullPrompt = "Kullanıcı ara...";
 
             Sutun(nameof(Kullanici.Ad), "Ad");
             Sutun(nameof(Kullanici.Soyad), "Soyad");
@@ -88,10 +86,6 @@ namespace VucutTakip.UI.Moduller
 
         private Control FormHazirla()
         {
-            var panel = new PanelControl { Dock = DockStyle.Right, Width = Olcek.Px(360) };
-            var layout = new LayoutControl { Dock = DockStyle.Fill };
-            panel.Controls.Add(layout);
-
             _dtDogum.Properties.MaxValue = DateTime.Today.AddYears(-Entities.Entities.Kullanici.EnKucukYas);
             _txtAd.Properties.MaxLength = _txtSoyad.Properties.MaxLength = 50;
             _dtDogum.Properties.NullValuePrompt = "gg.aa.yyyy";
@@ -102,22 +96,20 @@ namespace VucutTakip.UI.Moduller
             _spnBoy.Properties.Increment = 0.5m;
             _spnBoy.Properties.IsFloatValue = true;
 
-            var grup = layout.Root.AddGroup("Kullanıcı bilgileri");
-            grup.AddItem("Ad", _txtAd);
-            grup.AddItem("Soyad", _txtSoyad);
-            grup.AddItem("Doğum tarihi", _dtDogum);
-            grup.AddItem("Cinsiyet", _cmbCinsiyet);
-            grup.AddItem("Boy (cm)", _spnBoy);
-            grup.AddItem("Aktivite", _cmbAktivite);
+            var form = new FormKutusu("Kullanıcı bilgileri");
+            form.Alan("Ad", _txtAd);
+            form.Alan("Soyad", _txtSoyad);
+            form.Alan("Doğum tarihi", _dtDogum);
+            form.Alan("Cinsiyet", _cmbCinsiyet);
+            form.Alan("Boy (cm)", _spnBoy);
+            form.Alan("Aktivite", _cmbAktivite);
 
-            DugmeSatiriEkle(layout, _btnYeni, _btnKaydet, _btnSil);
-            layout.Root.AddItem(new EmptySpaceItem());
+            form.Dugmeler(_btnYeni, _btnKaydet, _btnSil);
 
-            _btnKaydet.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             _btnYeni.Click += (_, _) => { if (_takip.VazgecilebilirMi()) FormuTemizle(); };
             _btnKaydet.Click += (_, _) => Kaydet();
             _btnSil.Click += (_, _) => Sil();
-            return panel;
+            return form;
         }
 
         protected override void VeriYukle()

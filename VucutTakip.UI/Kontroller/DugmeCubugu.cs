@@ -1,29 +1,23 @@
 using DevExpress.XtraEditors;
+using VucutTakip.UI.Yardimcilar;
 
 namespace VucutTakip.UI.Kontroller
 {
     /// <summary>Verilen düğmeleri yan yana, eşit genişlikte dizen basit panel.</summary>
-    public class DugmeCubugu : PanelControl
+    public class DugmeCubugu : TableLayoutPanel
     {
         public DugmeCubugu(params SimpleButton[] dugmeler)
         {
-            BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-            Padding = new Padding(8, 6, 8, 6);
-
-            var tablo = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = dugmeler.Length,
-                RowCount = 1
-            };
+            ColumnCount = dugmeler.Length;
+            RowCount = 1;
+            RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
             for (int i = 0; i < dugmeler.Length; i++)
             {
-                tablo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / dugmeler.Length));
+                ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / dugmeler.Length));
                 dugmeler[i].Dock = DockStyle.Fill;
-                dugmeler[i].Margin = new Padding(3, 0, 3, 0);
-                tablo.Controls.Add(dugmeler[i], i, 0);
+                dugmeler[i].Margin = new Padding(i == 0 ? 0 : Olcek.Px(4), 0, i == dugmeler.Length - 1 ? 0 : Olcek.Px(4), 0);
+                Controls.Add(dugmeler[i], i, 0);
             }
-            Controls.Add(tablo);
         }
     }
 }

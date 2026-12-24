@@ -5,7 +5,6 @@ using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
-using DevExpress.XtraLayout;
 using VucutTakip.Business.Modeller;
 using VucutTakip.Business.Servisler;
 using VucutTakip.Entities.Entities;
@@ -38,7 +37,7 @@ namespace VucutTakip.UI.Moduller
         private readonly DXErrorProvider _hataGosterici = new();
 
         // İlerleme paneli
-        private readonly ProgressBarControl _ilerlemeCubugu = new() { Dock = DockStyle.Top, Height = Olcek.Px(28) };
+        private readonly ProgressBarControl _ilerlemeCubugu = new() { Dock = DockStyle.Top, Height = Olcek.Px(24) };
         private readonly LabelControl _lblIlerleme = new();
 
         private readonly FormTakipcisi _takip;
@@ -55,34 +54,29 @@ namespace VucutTakip.UI.Moduller
                 _cmbTur, _spnHedefKilo, _dtBaslangic, _dtBitis, _cmbDurum);
             GridHazirla();
 
-            var sag = new PanelControl { Dock = DockStyle.Right, Width = Olcek.Px(380), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
-            // Form üstte esnek (Fill), ilerleme paneli altta sabit yükseklikte
-            sag.Controls.Add(FormHazirla());
-            sag.Controls.Add(Bosluk(DockStyle.Bottom));
-            sag.Controls.Add(IlerlemePaneliHazirla());
-
             Controls.Add(_grid);
-            Controls.Add(Bosluk(DockStyle.Right));
-            Controls.Add(sag);
+            Controls.Add(SayfaBasligi(Baslik));
+            Controls.Add(Aralik(DockStyle.Right, 28));
+            Controls.Add(SagSutun(FormHazirla(), IlerlemePaneliHazirla()));
         }
 
         private void GridHazirla()
         {
+            Tema.TabloBicimle(_gorunum);
             _gorunum.OptionsBehavior.Editable = false;
             _gorunum.OptionsBehavior.AutoPopulateColumns = false;
             _gorunum.OptionsView.ShowGroupPanel = false;
-            _gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
 
-            var durum = Sutun(nameof(Hedef.Durum), "Durum", 100);
+            var durum = Sutun(nameof(Hedef.Durum), "Durum", 85);
             durum.ColumnEdit = EnumMetin.Repo<HedefDurumu>();
-            var tur = Sutun(nameof(Hedef.HedefTuru), "Hedef", 130);
+            var tur = Sutun(nameof(Hedef.HedefTuru), "Hedef", 110);
             tur.ColumnEdit = EnumMetin.Repo<HedefTuru>();
-            Sutun(nameof(Hedef.HedefKiloKg), "Hedef kilo (kg)", 100, "0.0");
-            Sutun(nameof(Hedef.BaslangicTarihi), "Başlangıç", 100, "dd.MM.yyyy", FormatType.DateTime);
-            Sutun(nameof(Hedef.BitisTarihi), "Bitiş", 100, "dd.MM.yyyy", FormatType.DateTime);
+            Sutun(nameof(Hedef.HedefKiloKg), "Hedef kilo (kg)", 125, "0.0");
+            Sutun(nameof(Hedef.BaslangicTarihi), "Başlangıç", 120, "dd.MM.yyyy", FormatType.DateTime);
+            Sutun(nameof(Hedef.BitisTarihi), "Bitiş", 120, "dd.MM.yyyy", FormatType.DateTime);
 
             // Hesaplanan ilerleme sütunu: hücrede yüzde çubuğu olarak gösterilir
-            var ilerleme = Sutun(IlerlemeAlani, "İlerleme", 160);
+            var ilerleme = Sutun(IlerlemeAlani, "İlerleme", 110);
             ilerleme.UnboundDataType = typeof(int);
             ilerleme.ColumnEdit = new RepositoryItemProgressBar { ShowTitle = true, PercentView = true };
 
@@ -114,11 +108,6 @@ namespace VucutTakip.UI.Moduller
 
         private Control FormHazirla()
         {
-            var panel = new PanelControl { Dock = DockStyle.Fill };
-            var layout = new LayoutControl { Dock = DockStyle.Fill };
-            panel.Controls.Add(layout);
-            panel.Controls.Add(new DugmeCubugu(_btnYeni, _btnKaydet, _btnSil) { Dock = DockStyle.Bottom, Height = Olcek.Px(42) });
-
             EnumMetin.Doldur<HedefTuru>(_cmbTur.Properties);
             EnumMetin.Doldur<HedefDurumu>(_cmbDurum.Properties);
             _spnHedefKilo.Properties.MinValue = 25;
@@ -128,40 +117,41 @@ namespace VucutTakip.UI.Moduller
             _spnHedefKilo.Properties.DisplayFormat.FormatType = FormatType.Numeric;
             _spnHedefKilo.Properties.DisplayFormat.FormatString = "0.0";
 
-            var grup = layout.Root.AddGroup("Hedef bilgileri");
-            grup.AddItem("Hedef türü", _cmbTur);
-            grup.AddItem("Hedef kilo (kg)", _spnHedefKilo);
-            grup.AddItem("Başlangıç", _dtBaslangic);
-            grup.AddItem("Bitiş", _dtBitis);
-            grup.AddItem("Durum", _cmbDurum);
+            var form = new FormKutusu("Hedef bilgileri");
+            form.Alan("Hedef türü", _cmbTur);
+            form.Alan("Hedef kilo (kg)", _spnHedefKilo);
+            form.Alan("Başlangıç", _dtBaslangic);
+            form.Alan("Bitiş", _dtBitis);
+            form.Alan("Durum", _cmbDurum);
+            form.Dugmeler(_btnYeni, _btnKaydet, _btnSil);
 
-            _btnKaydet.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             _btnYeni.Click += (_, _) => { if (_takip.VazgecilebilirMi()) FormuTemizle(); };
             _btnKaydet.Click += (_, _) => Kaydet();
             _btnSil.Click += (_, _) => Sil();
-            return panel;
+            return form;
         }
 
         private Control IlerlemePaneliHazirla()
         {
-            var panel = new PanelControl { Dock = DockStyle.Bottom, Height = Olcek.Px(300), Padding = new Padding(14) };
-            var baslik = new LabelControl { Text = "Seçili hedefin durumu", Dock = DockStyle.Top, AutoSizeMode = LabelAutoSizeMode.None, Height = Olcek.Px(28) };
-            baslik.Appearance.Font = new Font("Segoe UI", 11f, FontStyle.Bold);
-
             _ilerlemeCubugu.Properties.ShowTitle = true;
             _ilerlemeCubugu.Properties.PercentView = true;
 
             _lblIlerleme.Dock = DockStyle.Fill;
             _lblIlerleme.AutoSizeMode = LabelAutoSizeMode.None;
-            _lblIlerleme.Appearance.Font = new Font("Segoe UI", 10f);
+            _lblIlerleme.Appearance.Font = Tema.Yazi(10f);
+            _lblIlerleme.Appearance.ForeColor = Tema.Metin;
             _lblIlerleme.Appearance.TextOptions.VAlignment = VertAlignment.Top;
             _lblIlerleme.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
-            _lblIlerleme.Padding = new Padding(0, 10, 0, 0);
+            _lblIlerleme.Padding = new Padding(0, Olcek.Px(10), 0, 0);
 
-            panel.Controls.Add(_lblIlerleme);
-            panel.Controls.Add(_ilerlemeCubugu);
-            panel.Controls.Add(baslik);
-            return panel;
+            var kutu = new Kutu { Dock = DockStyle.Top, Height = Olcek.Px(250) };
+            var baslik = Tema.Etiket("Seçili hedefin durumu", 13f, FontStyle.Bold);
+            baslik.AutoSizeMode = LabelAutoSizeMode.None;
+            baslik.Height = Olcek.Px(34);
+            kutu.Controls.Add(_lblIlerleme);
+            kutu.Controls.Add(_ilerlemeCubugu);
+            kutu.Controls.Add(baslik);
+            return kutu;
         }
 
         protected override void VeriYukle()

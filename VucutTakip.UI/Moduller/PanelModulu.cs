@@ -26,7 +26,7 @@ namespace VucutTakip.UI.Moduller
 
         private readonly LabelControl _kilo = Tema.Etiket("-", 36f, FontStyle.Bold);
         private readonly LabelControl _kiloAciklama = Tema.Etiket("", 11f, renk: Tema.SolukMetin);
-        private readonly KiloGrafigi _grafik = new(baslikli: false);
+        private readonly KiloGrafigi _grafik = new();
 
         private readonly LabelControl _bki = Tema.Etiket("-", 14f, FontStyle.Bold);
         private readonly LabelControl _bmr = Tema.Etiket("-", 14f, FontStyle.Bold);
@@ -45,8 +45,6 @@ namespace VucutTakip.UI.Moduller
 
         public PanelModulu()
         {
-            Padding = new Padding(Olcek.Px(36), Olcek.Px(22), Olcek.Px(36), Olcek.Px(18));
-
             Controls.Add(KiloBolumu());
             Controls.Add(AyirmaCizgisi());
             Controls.Add(OgunSatiri());
@@ -57,8 +55,6 @@ namespace VucutTakip.UI.Moduller
         }
 
         // ---------- Arayüz kurulumu ----------
-
-        private static Panel Aralik(DockStyle yon, int boyut) => new() { Dock = yon, Size = Olcek.Px(boyut, boyut), BackColor = Tema.Zemin };
 
         /// <summary>Üstü ve altı boşluklu ince çizgi.</summary>
         private static Control AyirmaCizgisi()

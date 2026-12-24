@@ -6,7 +6,6 @@ using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
-using DevExpress.XtraTab;
 using VucutTakip.Business.Modeller;
 using VucutTakip.Business.Servisler;
 using VucutTakip.Entities.Entities;
@@ -41,6 +40,10 @@ namespace VucutTakip.UI.Moduller
         private readonly GridView _karsilastirma;
         private readonly ImageComboBoxEdit _cmbIlk = new();
         private readonly ImageComboBoxEdit _cmbIkinci = new();
+
+        // Alt bölümler: üst menüyle aynı görünümde sekmeler
+        private readonly UstMenu _bolumMenusu = new() { Padding = Padding.Empty, Height = Olcek.Px(46), AccessibleName = "Rapor bölümleri" };
+        private readonly Dictionary<string, Control> _bolumler = new();
 
         private RaporVerisi? _veri;
         private bool _tarihAyarlaniyor;
@@ -82,23 +85,27 @@ namespace VucutTakip.UI.Moduller
             Sutun(_karsilastirma, nameof(KarsilastirmaSatiri.Fark), "Fark", "+0.0;-0.0;0.0");
             Sutun(_karsilastirma, nameof(KarsilastirmaSatiri.Birim), "Birim");
 
-            var sekmeler = new XtraTabControl { Dock = DockStyle.Fill };
-            SekmeEkle(sekmeler, "Günlük beslenme", _gunler.GridControl);
-            SekmeEkle(sekmeler, "Ölçümler", _olcumler.GridControl);
-            SekmeEkle(sekmeler, "Hedefler", _hedefler.GridControl);
-            SekmeEkle(sekmeler, "Ölçüm karşılaştırma", _karsilastirma.GridControl, KarsilastirmaSecimi());
+            var bolumAlani = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Zemin };
+            BolumEkle(bolumAlani, "Günlük beslenme", _gunler.GridControl);
+            BolumEkle(bolumAlani, "Ölçümler", _olcumler.GridControl);
+            BolumEkle(bolumAlani, "Hedefler", _hedefler.GridControl);
+            BolumEkle(bolumAlani, "Ölçüm karşılaştırma", _karsilastirma.GridControl, KarsilastirmaSecimi());
+            _bolumMenusu.EkranSecildi += BolumAc;
+            BolumAc("Günlük beslenme");
 
-            Controls.Add(sekmeler);
+            Controls.Add(bolumAlani);
+            Controls.Add(_bolumMenusu);
+            Controls.Add(Aralik(DockStyle.Top, 8));
             Controls.Add(KartlariHazirla());
-            Controls.Add(Bosluk(DockStyle.Top));
             Controls.Add(UstCubukHazirla());
+            Controls.Add(SayfaBasligi(Baslik));
         }
 
         // ---------- Arayüz kurulumu ----------
 
         private Control UstCubukHazirla()
         {
-            var ust = new PanelControl { Dock = DockStyle.Top, Height = Olcek.Px(54) };
+            var ust = new Panel { Dock = DockStyle.Top, Height = Olcek.Px(52), BackColor = Tema.Zemin, Padding = new Padding(0, 0, 0, Olcek.Px(16)) };
 
             foreach (var (ad, gun) in new[] { ("Son 7 gün", 7), ("Son 30 gün", 30), ("Son 90 gün", 90), ("Son 1 yıl", 365), ("Özel aralık", 0) })
                 _cmbDonem.Properties.Items.Add(new ImageComboBoxItem(ad, (object)gun)); // object: int verilirse simge numarası sanılır
@@ -113,7 +120,7 @@ namespace VucutTakip.UI.Moduller
             _cmbDonem.EditValue = 30;
             DonemiUygula();
 
-            int x = Olcek.Px(12);
+            int x = 0;
             x = Yerlestir(ust, new LabelControl { Text = "Dönem" }, x, 0);
             x = Yerlestir(ust, _cmbDonem, x, 130);
             x = Yerlestir(ust, _dtBaslangic, x + Olcek.Px(12), 120);
@@ -124,10 +131,11 @@ namespace VucutTakip.UI.Moduller
             var dugmeler = _aktaricilar.Select(a =>
             {
                 var dugme = new SimpleButton { Text = $"{a.BicimAdi}'e aktar" };
+                Tema.Birincil(dugme);
                 dugme.Click += (_, _) => DosyayaAktar(a);
                 return dugme;
             }).ToArray();
-            ust.Controls.Add(new DugmeCubugu(dugmeler) { Dock = DockStyle.Right, Width = Olcek.Px(270) });
+            ust.Controls.Add(new DugmeCubugu(dugmeler) { Dock = DockStyle.Right, Width = Olcek.Px(280) });
 
             _cmbDonem.EditValueChanged += (_, _) => { if (!_tarihAyarlaniyor && DonemiUygula()) RaporuYenile(); };
             _dtBaslangic.EditValueChanged += (_, _) => TarihDegisti();
@@ -139,7 +147,7 @@ namespace VucutTakip.UI.Moduller
         {
             if (genislik > 0) kontrol.Width = Olcek.Px(genislik);
             ust.Controls.Add(kontrol);
-            kontrol.Location = new Point(x, (ust.Height - kontrol.Height) / 2);
+            kontrol.Location = new Point(x, (Olcek.Px(36) - kontrol.Height) / 2);
             return x + kontrol.Width + Olcek.Px(8);
         }
 
@@ -151,7 +159,7 @@ namespace VucutTakip.UI.Moduller
             for (int i = 0; i < kartlar.Length; i++)
             {
                 tablo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / kartlar.Length));
-                if (i == kartlar.Length - 1) kartlar[i].Margin = new Padding(0, 0, 0, kartlar[i].Margin.Bottom);
+                if (i == kartlar.Length - 1) kartlar[i].Margin = Padding.Empty;
                 tablo.Controls.Add(kartlar[i], i, 0);
             }
             return tablo;
@@ -159,8 +167,8 @@ namespace VucutTakip.UI.Moduller
 
         private Control KarsilastirmaSecimi()
         {
-            var panel = new PanelControl { Dock = DockStyle.Top, Height = Olcek.Px(50), BorderStyle = BorderStyles.NoBorder };
-            int x = Yerlestir(panel, new LabelControl { Text = "Şu iki ölçümü karşılaştır:" }, Olcek.Px(12), 0);
+            var panel = new Panel { Dock = DockStyle.Top, Height = Olcek.Px(46), BackColor = Tema.Zemin };
+            int x = Yerlestir(panel, new LabelControl { Text = "Şu iki ölçümü karşılaştır:" }, 0, 0);
             x = Yerlestir(panel, _cmbIlk, x, 200);
             Yerlestir(panel, _cmbIkinci, x, 200);
             _cmbIlk.EditValueChanged += (_, _) => KarsilastirmayiGoster();
@@ -168,12 +176,20 @@ namespace VucutTakip.UI.Moduller
             return panel;
         }
 
-        private static void SekmeEkle(XtraTabControl sekmeler, string ad, Control icerik, Control? ust = null)
+        private void BolumEkle(Control alan, string ad, Control icerik, Control? ust = null)
         {
-            var sayfa = new XtraTabPage { Text = ad };
-            sayfa.Controls.Add(icerik);
-            if (ust != null) sayfa.Controls.Add(ust);
-            sekmeler.TabPages.Add(sayfa);
+            var bolum = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Zemin, Padding = new Padding(0, Olcek.Px(10), 0, 0) };
+            bolum.Controls.Add(icerik);
+            if (ust != null) bolum.Controls.Add(ust);
+            alan.Controls.Add(bolum);
+            _bolumler[ad] = bolum;
+            _bolumMenusu.Ekle(ad, ad);
+        }
+
+        private void BolumAc(string ad)
+        {
+            foreach (var (bolumAdi, bolum) in _bolumler) bolum.Visible = bolumAdi == ad;
+            _bolumMenusu.Isaretle(ad);
         }
 
         private static GridView TabloOlustur()
@@ -181,10 +197,10 @@ namespace VucutTakip.UI.Moduller
             var grid = new GridControl { Dock = DockStyle.Fill };
             var gorunum = new GridView(grid);
             grid.MainView = gorunum;
+            Tema.TabloBicimle(gorunum);
             gorunum.OptionsBehavior.Editable = false;
             gorunum.OptionsBehavior.AutoPopulateColumns = false;
             gorunum.OptionsView.ShowGroupPanel = false;
-            gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
             return gorunum;
         }
 

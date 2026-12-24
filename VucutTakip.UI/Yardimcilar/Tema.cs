@@ -1,5 +1,8 @@
 using System.Drawing.Drawing2D;
+using DevExpress.Utils;
 using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
+using DevExpress.XtraGrid.Views.Grid;
 
 namespace VucutTakip.UI.Yardimcilar
 {
@@ -8,6 +11,7 @@ namespace VucutTakip.UI.Yardimcilar
     {
         public static readonly Color Mavi = Color.FromArgb(35, 71, 213);
         public static readonly Color KoyuMavi = Color.FromArgb(28, 58, 180);
+        public static readonly Color OrtaMavi = Color.FromArgb(150, 170, 240);
         public static readonly Color AcikMavi = Color.FromArgb(238, 241, 253);
         public static readonly Color Sari = Color.FromArgb(255, 211, 77);
         public static readonly Color Zemin = Color.White;
@@ -49,6 +53,58 @@ namespace VucutTakip.UI.Yardimcilar
             dugme.Appearance.ForeColor = yazi;
             dugme.Appearance.Font = Yazi(punto, FontStyle.Bold);
             return dugme;
+        }
+
+        /// <summary>Ekranın asıl işi (Kaydet, Gönder...): mavi dolgulu düğme.</summary>
+        public static void Birincil(SimpleButton dugme)
+        {
+            dugme.Appearance.BackColor = Mavi;
+            dugme.Appearance.ForeColor = Color.White;
+            dugme.Appearance.Font = Yazi(10f, FontStyle.Bold);
+            dugme.AppearanceHovered.BackColor = KoyuMavi;
+            dugme.AppearanceHovered.ForeColor = Color.White;
+        }
+
+        /// <summary>Yardımcı işler: beyaz düğme, mavi yazı.</summary>
+        public static void Ikincil(SimpleButton dugme)
+        {
+            dugme.Appearance.ForeColor = Mavi;
+            dugme.Appearance.Font = Yazi(10f, FontStyle.Bold);
+        }
+
+        /// <summary>Bütün tabloların ortak görünümü: kenarlıksız, yalnızca yatay çizgili, açık mavi seçim.</summary>
+        public static void TabloBicimle(GridView tablo)
+        {
+            tablo.BorderStyle = BorderStyles.NoBorder;
+            tablo.FocusRectStyle = DrawFocusRectStyle.None;
+            tablo.OptionsView.ShowIndicator = false;
+            tablo.OptionsView.ShowVerticalLines = DefaultBoolean.False;
+            tablo.OptionsSelection.EnableAppearanceFocusedCell = false;
+            tablo.RowHeight = Olcek.Px(32);
+            tablo.ColumnPanelRowHeight = Olcek.Px(34);
+
+            var gorunum = tablo.Appearance;
+            gorunum.Empty.BackColor = Zemin;
+            gorunum.HorzLine.BackColor = Cizgi;
+            gorunum.Row.BackColor = Zemin;
+            gorunum.Row.ForeColor = Metin;
+            gorunum.Row.Font = Yazi(10f);
+            gorunum.HeaderPanel.BackColor = Zemin;
+            gorunum.HeaderPanel.ForeColor = SolukMetin;
+            gorunum.HeaderPanel.Font = Yazi(9.5f, FontStyle.Bold);
+            gorunum.GroupRow.BackColor = Zemin;
+            gorunum.GroupRow.ForeColor = Mavi;
+            gorunum.GroupRow.Font = Yazi(10f, FontStyle.Bold);
+            gorunum.GroupPanel.BackColor = Zemin;
+            gorunum.GroupPanel.ForeColor = SolukMetin;
+            gorunum.FooterPanel.BackColor = Zemin;
+            gorunum.FooterPanel.ForeColor = Metin;
+            gorunum.FooterPanel.Font = Yazi(10f, FontStyle.Bold);
+            foreach (var secim in new[] { gorunum.FocusedRow, gorunum.SelectedRow, gorunum.HideSelectionRow })
+            {
+                secim.BackColor = AcikMavi;
+                secim.ForeColor = Metin;
+            }
         }
 
         public static LabelControl Etiket(string metin, float punto, FontStyle stil = FontStyle.Regular, Color? renk = null)

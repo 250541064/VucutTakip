@@ -1,7 +1,5 @@
 using DevExpress.XtraEditors;
-using DevExpress.XtraLayout;
 using VucutTakip.Entities.Entities;
-using VucutTakip.UI.Kontroller;
 using VucutTakip.UI.Yardimcilar;
 
 namespace VucutTakip.UI.Moduller
@@ -17,7 +15,7 @@ namespace VucutTakip.UI.Moduller
         protected ModulBase()
         {
             Dock = DockStyle.Fill;
-            Padding = new Padding(Olcek.Px(20));
+            Padding = new Padding(Olcek.Px(36), Olcek.Px(22), Olcek.Px(36), Olcek.Px(18));
             Appearance.BackColor = Tema.Zemin;
 
             _kullaniciYokEtiketi = new LabelControl
@@ -27,7 +25,8 @@ namespace VucutTakip.UI.Moduller
                 AutoSizeMode = LabelAutoSizeMode.None,
                 Visible = false
             };
-            _kullaniciYokEtiketi.Appearance.Font = new Font("Segoe UI", 12f);
+            _kullaniciYokEtiketi.Appearance.Font = Tema.Yazi(12f);
+            _kullaniciYokEtiketi.Appearance.ForeColor = Tema.SolukMetin;
             _kullaniciYokEtiketi.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
             _kullaniciYokEtiketi.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
             Controls.Add(_kullaniciYokEtiketi);
@@ -82,22 +81,48 @@ namespace VucutTakip.UI.Moduller
 
         protected abstract void VeriYukle();
 
-        /// <summary>Paneller arasında kenarlıksız boşluk oluşturur.</summary>
-        protected static PanelControl Bosluk(DockStyle yon) => new()
-        {
-            Dock = yon,
-            Size = Olcek.Px(12, 12),
-            BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder
-        };
+        // ---------- Ortak yerleşim parçaları ----------
 
-        /// <summary>Form alanlarının hemen altına yan yana kayıt düğmeleri ekler.</summary>
-        protected static void DugmeSatiriEkle(LayoutControl layout, params SimpleButton[] dugmeler)
+        protected static Panel Aralik(DockStyle yon, int boyut) => new() { Dock = yon, Size = Olcek.Px(boyut, boyut), BackColor = Tema.Zemin };
+
+        /// <summary>Sayfanın üstündeki büyük başlık; istenirse altında açıklama, sağında arama kutusu gibi bir kontrol.</summary>
+        protected static Control SayfaBasligi(string baslik, string? aciklama = null, BaseEdit? sag = null)
         {
-            var satir = layout.Root.AddItem(string.Empty, new DugmeCubugu(dugmeler));
-            satir.TextVisible = false;
-            satir.SizeConstraintsType = SizeConstraintsType.Custom;
-            satir.MinSize = Olcek.Px(100, 48);
-            satir.MaxSize = new Size(0, Olcek.Px(48));
+            var alan = new Panel { Dock = DockStyle.Top, Height = Olcek.Px(aciklama == null ? 46 : 66), BackColor = Tema.Zemin };
+            if (aciklama != null) alan.Controls.Add(Tema.Etiket(aciklama, 10f, renk: Tema.SolukMetin));
+            alan.Controls.Add(Tema.Etiket(baslik, 16f, FontStyle.Bold));
+            if (sag != null)
+            {
+                var sagAlan = new Panel { Dock = DockStyle.Right, Width = Olcek.Px(260), BackColor = Tema.Zemin };
+                sag.Dock = DockStyle.Top;
+                sagAlan.Controls.Add(sag);
+                alan.Controls.Add(sagAlan);
+            }
+            return alan;
+        }
+
+        /// <summary>Sayfanın sağındaki sütun; verilen kontroller yukarıdan aşağıya aralıklı dizilir.</summary>
+        protected static Control SagSutun(params Control[] icerik)
+        {
+            var sutun = new Panel { Dock = DockStyle.Right, Width = Olcek.Px(350), BackColor = Tema.Zemin, AutoScroll = true };
+            // Dock sırası: en son eklenen en üstte
+            for (int i = icerik.Length - 1; i >= 0; i--)
+            {
+                sutun.Controls.Add(icerik[i]);
+                if (i > 0) sutun.Controls.Add(Aralik(DockStyle.Top, 18));
+            }
+            return sutun;
+        }
+
+        /// <summary>Tablonun içinde yazdıkça süzen DevExpress arama kutusu.</summary>
+        protected static SearchControl AramaKutusu(DevExpress.XtraGrid.GridControl tablo, string ipucu)
+        {
+            var arama = new SearchControl { Client = tablo };
+            arama.Properties.NullValuePrompt = ipucu;
+            arama.Properties.AutoHeight = false;
+            arama.Height = Olcek.Px(32);
+            arama.AccessibleName = ipucu;
+            return arama;
         }
 
         protected void VeriDegistiBildir() => VeriDegisti?.Invoke(this, EventArgs.Empty);

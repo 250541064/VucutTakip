@@ -10,13 +10,12 @@ namespace VucutTakip.UI.Kontroller
     {
         private const int EtiketSiniri = 12; // daha çok ölçümde etiketler üst üste biner
 
-        public KiloGrafigi(bool baslikli = true)
+        public KiloGrafigi()
         {
             Dock = DockStyle.Fill;
             Legend.Visibility = DefaultBoolean.False;
             BackColor = Tema.Zemin;
             BorderOptions.Visibility = DefaultBoolean.False;
-            if (baslikli) Titles.Add(new ChartTitle { Text = "Kilo değişimi", Font = new Font("Segoe UI", 11f, FontStyle.Bold) });
             EmptyChartText.Text = "Henüz ölçüm yok";
 
             var seri = new Series("Kilo", ViewType.Line)

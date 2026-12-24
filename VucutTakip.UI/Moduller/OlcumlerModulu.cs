@@ -5,7 +5,6 @@ using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
-using DevExpress.XtraLayout;
 using VucutTakip.Business.Hesaplayicilar;
 using VucutTakip.Business.Servisler;
 using VucutTakip.Entities.Entities;
@@ -53,26 +52,34 @@ namespace VucutTakip.UI.Moduller
             GridHazirla();
 
             // Sağda tam boy form; solda üstte tablo, altta grafik
-            var ayirici = new SplitContainerControl
+            var ayirici = new SplitContainer
             {
-                Dock = DockStyle.Fill,
-                Horizontal = false,
-                SplitterPosition = Olcek.Px(240)
+                Size = Olcek.Px(600, 600), // SplitterDistance'tan önce verilmeli
+                Orientation = Orientation.Horizontal,
+                FixedPanel = FixedPanel.Panel1,
+                SplitterWidth = Olcek.Px(12),
+                SplitterDistance = Olcek.Px(230),
+                BackColor = Tema.Zemin,
+                TabStop = false,
+                Dock = DockStyle.Fill
             };
             ayirici.Panel1.Controls.Add(_grid);
             ayirici.Panel2.Controls.Add(_grafik);
+            ayirici.Panel2.Controls.Add(Aralik(DockStyle.Top, 6));
+            ayirici.Panel2.Controls.Add(Tema.Etiket("Kilo değişimi", 13f, FontStyle.Bold));
 
             Controls.Add(ayirici);
-            Controls.Add(Bosluk(DockStyle.Right));
-            Controls.Add(FormHazirla());
+            Controls.Add(SayfaBasligi(Baslik));
+            Controls.Add(Aralik(DockStyle.Right, 28));
+            Controls.Add(SagSutun(FormHazirla()));
         }
 
         private void GridHazirla()
         {
+            Tema.TabloBicimle(_gorunum);
             _gorunum.OptionsBehavior.Editable = false;
             _gorunum.OptionsBehavior.AutoPopulateColumns = false;
             _gorunum.OptionsView.ShowGroupPanel = false;
-            _gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
 
             var tarih = Sutun(nameof(Olcum.Tarih), "Tarih", 100, "dd.MM.yyyy", FormatType.DateTime);
             tarih.SortOrder = DevExpress.Data.ColumnSortOrder.Descending;
@@ -83,9 +90,9 @@ namespace VucutTakip.UI.Moduller
             bki.UnboundDataType = typeof(decimal);
 
             Sutun(nameof(Olcum.BelCm), "Bel (cm)", 80, "0.0");
-            Sutun(nameof(Olcum.YagOrani), "Yağ (%)", 70, "0.0");
-            Sutun(nameof(Olcum.KasKutlesiKg), "Kas (kg)", 70, "0.0");
-            Sutun(nameof(Olcum.Notlar), "Not", 200);
+            Sutun(nameof(Olcum.YagOrani), "Yağ (%)", 85, "0.0");
+            Sutun(nameof(Olcum.KasKutlesiKg), "Kas (kg)", 85, "0.0");
+            Sutun(nameof(Olcum.Notlar), "Not", 120);
 
             _gorunum.CustomUnboundColumnData += (_, e) =>
             {
@@ -108,10 +115,6 @@ namespace VucutTakip.UI.Moduller
 
         private Control FormHazirla()
         {
-            var panel = new PanelControl { Dock = DockStyle.Right, Width = Olcek.Px(360) };
-            var layout = new LayoutControl { Dock = DockStyle.Fill };
-            panel.Controls.Add(layout);
-
             _dtTarih.Properties.MaxValue = DateTime.Today;
             SayiAlani(_spnKilo, 25, 300, 0.1m, zorunlu: true);
             SayiAlani(_spnBel, 40, 200, 0.5m);
@@ -119,32 +122,24 @@ namespace VucutTakip.UI.Moduller
             SayiAlani(_spnKas, 10, 150, 0.1m);
             _txtNot.Properties.MaxLength = 500;
 
-            var grup = layout.Root.AddGroup("Ölçüm bilgileri");
-            grup.AddItem("Tarih", _dtTarih);
-            grup.AddItem("Kilo (kg)", _spnKilo);
-            grup.AddItem("Bel (cm)", _spnBel);
-            grup.AddItem("Yağ oranı (%)", _spnYag);
-            grup.AddItem("Kas kütlesi (kg)", _spnKas);
-            var not = grup.AddItem("Not", _txtNot);
-            not.SizeConstraintsType = SizeConstraintsType.Custom;
-            not.MinSize = Olcek.Px(100, 70);
-            not.MaxSize = new Size(0, Olcek.Px(70));
+            var form = new FormKutusu("Ölçüm bilgileri");
+            form.Alan("Tarih", _dtTarih);
+            form.Alan("Kilo (kg)", _spnKilo);
+            form.Alan("Bel (cm)", _spnBel);
+            form.Alan("Yağ oranı (%)", _spnYag);
+            form.Alan("Kas kütlesi (kg)", _spnKas);
+            form.Alan("Not", _txtNot, 72);
 
-            var bilgi = new LabelControl
-            {
-                Text = "Bel, yağ ve kas alanları isteğe bağlıdır; boş bırakmak için alanı temizleyin.",
-                AutoSizeMode = LabelAutoSizeMode.Vertical
-            };
-            layout.Root.AddItem(string.Empty, bilgi).TextVisible = false;
+            var bilgi = Tema.Etiket("Bel, yağ ve kas alanları isteğe bağlıdır; boş bırakmak için alanı temizleyin.", 9.5f, renk: Tema.SolukMetin);
+            bilgi.Dock = DockStyle.None;
+            bilgi.AutoSizeMode = LabelAutoSizeMode.None;
+            form.Alan("", bilgi, 40);
+            form.Dugmeler(_btnYeni, _btnKaydet, _btnSil);
 
-            DugmeSatiriEkle(layout, _btnYeni, _btnKaydet, _btnSil);
-            layout.Root.AddItem(new EmptySpaceItem());
-
-            _btnKaydet.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             _btnYeni.Click += (_, _) => { if (_takip.VazgecilebilirMi()) FormuTemizle(); };
             _btnKaydet.Click += (_, _) => Kaydet();
             _btnSil.Click += (_, _) => Sil();
-            return panel;
+            return form;
         }
 
         private static void SayiAlani(SpinEdit alan, decimal min, decimal max, decimal artis, bool zorunlu = false)
