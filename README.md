@@ -63,6 +63,10 @@ Diğer bütün ekranlar anahtar olmadan çalışır. Asistan için:
 |---|---|
 | ![Hedefler](docs/ekranlar/hedefler.png) | ![Raporlar](docs/ekranlar/raporlar.png) |
 
+| Yapay zekâ asistanı | Asistanın cevabı |
+|---|---|
+| ![Asistan](docs/ekranlar/asistan.png) | ![Asistanın cevabı](docs/ekranlar/asistan-cevap.png) |
+
 ## Teknolojiler
 
 C# / .NET 10, Windows Forms, DevExpress WinForms 26.2, QuestPDF (PDF raporu, Community lisansı), Entity Framework Core 10 (Code First, migration), SQL Server LocalDB, Google Gemini API, xUnit
