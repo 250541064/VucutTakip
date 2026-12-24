@@ -1,208 +1,207 @@
 using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
 using VucutTakip.Business.Hesaplayicilar;
+using VucutTakip.Business.Modeller;
 using VucutTakip.Business.Servisler;
 using VucutTakip.Entities.Entities;
+using VucutTakip.Entities.Enums;
 using VucutTakip.UI.Kontroller;
 using VucutTakip.UI.Yardimcilar;
 
 namespace VucutTakip.UI.Moduller
 {
-    /// <summary>Seçili kullanıcının güncel durumunu kartlarla özetleyen ana ekran.</summary>
+    /// <summary>Seçili günün öğünlerini, kilonun gidişini ve hesaplanan değerleri gösteren ana ekran.</summary>
     public class PanelModulu : ModulBase
     {
-        private const int GrafikGunSayisi = 7;
-
         private readonly AnalizServisi _analiz = new();
+        private readonly OgunKaydiServisi _ogunServisi = new();
         private readonly OlcumServisi _olcumServisi = new();
         private readonly HedefServisi _hedefServisi = new();
 
-        private readonly BilgiKarti _kartKilo = new("Son kilo");
-        private readonly BilgiKarti _kartBki = new("Vücut kitle indeksi (BKİ)");
-        private readonly BilgiKarti _kartBmr = new("Bazal metabolizma (BMR)");
-        private readonly BilgiKarti _kartIhtiyac = new("Günlük enerji ihtiyacı");
-        private readonly BilgiKarti _kartHedefKalori = new("Günlük kalori hedefi");
-        private readonly BilgiKarti _kartHedefKilo = new("Hedef kilo");
-        private readonly BilgiKarti _kartOrtalama = new("Son 7 gün ortalaması");
-        private readonly BilgiKarti _kartMakro = new("Bugünkü makrolar");
+        private readonly LabelControl _ogunBasligi = Tema.Etiket("Bugün yediklerin", 16f, FontStyle.Bold);
+        private readonly OgunKutusu[] _ogunler =
+        {
+            new(OgunTuru.Kahvalti), new(OgunTuru.OgleYemegi), new(OgunTuru.AraOgun), new(OgunTuru.AksamYemegi)
+        };
 
-        private readonly KiloGrafigi _kiloGrafigi = new();
-        private readonly KaloriGrafigi _kaloriGrafigi = new();
+        private readonly LabelControl _kilo = Tema.Etiket("-", 36f, FontStyle.Bold);
+        private readonly LabelControl _kiloAciklama = Tema.Etiket("", 11f, renk: Tema.SolukMetin);
+        private readonly KiloGrafigi _grafik = new(baslikli: false);
 
-        private readonly ProgressBarControl _kaloriCubugu = new();
-        private readonly LabelControl _kaloriMetni = new();
+        private readonly LabelControl _bki = Tema.Etiket("-", 14f, FontStyle.Bold);
+        private readonly LabelControl _bmr = Tema.Etiket("-", 14f, FontStyle.Bold);
+        private readonly LabelControl _ihtiyac = Tema.Etiket("-", 14f, FontStyle.Bold);
+        private readonly LabelControl _ortalama = Tema.Etiket("-", 14f, FontStyle.Bold);
+        private readonly LabelControl _uyari = Tema.Etiket("", 10.5f, renk: Color.Firebrick);
         private readonly ComboBoxEdit _formulSecici = new();
-        private readonly LabelControl _baslik = new();
-        private readonly LabelControl _uyari = new() { Dock = DockStyle.Top, AutoSizeMode = LabelAutoSizeMode.Vertical, Padding = new Padding(2, 8, 2, 0) };
 
-        public override string Baslik => "Özet Panel";
+        private DateTime _gun = DateTime.Today;
+
+        public override string Baslik => "Özet";
+
+        /// <summary>Bir öğün kutusundaki "Ekle" düğmesine basıldığında oluşur.</summary>
+        public event Action<OgunTuru>? OgunEkleIstendi;
+        public event EventHandler? OlcumEkleIstendi;
 
         public PanelModulu()
         {
-            // Üst bilgi satırı: başlık + BMR formül seçimi
-            var ust = new PanelControl { Dock = DockStyle.Top, Height = Olcek.Px(46), BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
-            _baslik.Appearance.Font = new Font("Segoe UI", 16f, FontStyle.Bold);
-            _baslik.Location = new Point(0, Olcek.Px(4));
+            Padding = new Padding(Olcek.Px(36), Olcek.Px(22), Olcek.Px(36), Olcek.Px(18));
 
-            var formulEtiketi = new LabelControl { Text = "BMR formülü:", Anchor = AnchorStyles.Top | AnchorStyles.Right };
-            _formulSecici.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
+            Controls.Add(KiloBolumu());
+            Controls.Add(AyirmaCizgisi());
+            Controls.Add(OgunSatiri());
+            Controls.Add(Aralik(DockStyle.Top, 12));
+            Controls.Add(_ogunBasligi);
+            Controls.Add(_uyari);
+            Controls.Add(DegerSatiri());
+        }
+
+        // ---------- Arayüz kurulumu ----------
+
+        private static Panel Aralik(DockStyle yon, int boyut) => new() { Dock = yon, Size = Olcek.Px(boyut, boyut), BackColor = Tema.Zemin };
+
+        /// <summary>Üstü ve altı boşluklu ince çizgi.</summary>
+        private static Control AyirmaCizgisi()
+        {
+            var alan = new Panel { Dock = DockStyle.Top, Height = Olcek.Px(41), BackColor = Tema.Zemin, Padding = new Padding(0, Olcek.Px(20), 0, Olcek.Px(20)) };
+            alan.Controls.Add(new Panel { Dock = DockStyle.Fill, BackColor = Tema.Cizgi });
+            return alan;
+        }
+
+        private static TableLayoutPanel Tablo(DockStyle yon, int yukseklik, params float[] sutunYuzdeleri)
+        {
+            var tablo = new TableLayoutPanel { Dock = yon, Height = Olcek.Px(yukseklik), ColumnCount = sutunYuzdeleri.Length, RowCount = 1, BackColor = Tema.Zemin };
+            tablo.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            foreach (float yuzde in sutunYuzdeleri) tablo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, yuzde));
+            return tablo;
+        }
+
+        private Control OgunSatiri()
+        {
+            var tablo = Tablo(DockStyle.Top, 252, 25f, 25f, 25f, 25f);
+            for (int i = 0; i < _ogunler.Length; i++)
+            {
+                _ogunler[i].Margin = new Padding(0, 0, i == _ogunler.Length - 1 ? 0 : Olcek.Px(14), 0);
+                _ogunler[i].EkleIstendi += tur => OgunEkleIstendi?.Invoke(tur);
+                tablo.Controls.Add(_ogunler[i], i, 0);
+            }
+            return tablo;
+        }
+
+        private Control KiloBolumu()
+        {
+            var tablo = Tablo(DockStyle.Fill, 200, 34f, 66f);
+            var sol = new Panel { Dock = DockStyle.Fill, BackColor = Tema.Zemin, Margin = new Padding(0, 0, Olcek.Px(28), 0) };
+
+            var olcumEkle = Tema.Dugme("Ölçüm ekle", Color.White, Tema.Mavi);
+            olcumEkle.Dock = DockStyle.Fill;
+            olcumEkle.Click += (_, _) => OlcumEkleIstendi?.Invoke(this, EventArgs.Empty);
+            var dugmeSatiri = new Panel { Dock = DockStyle.Top, Height = Olcek.Px(40), BackColor = Tema.Zemin };
+            // Tema düğmeye kenarlık çizmediği için mavi çerçeve, düğmenin arkasındaki panelden gelir
+            var cerceve = new Panel { Dock = DockStyle.Left, Width = Olcek.Px(130), BackColor = Tema.Mavi, Padding = new Padding(Olcek.Px(1)) };
+            cerceve.Controls.Add(olcumEkle);
+            dugmeSatiri.Controls.Add(cerceve);
+
+            sol.Controls.Add(dugmeSatiri);
+            sol.Controls.Add(Aralik(DockStyle.Top, 14));
+            sol.Controls.Add(_kiloAciklama);
+            sol.Controls.Add(_kilo);
+            sol.Controls.Add(Tema.Etiket("Kilon", 16f, FontStyle.Bold));
+
+            _grafik.Margin = Padding.Empty;
+            tablo.Controls.Add(sol, 0, 0);
+            tablo.Controls.Add(_grafik, 1, 0);
+            return tablo;
+        }
+
+        private Control DegerSatiri()
+        {
+            var tablo = Tablo(DockStyle.Bottom, 58, 25f, 25f, 25f, 25f);
+            tablo.Padding = new Padding(0, Olcek.Px(10), 0, 0);
+
+            _formulSecici.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
             foreach (var formul in AnalizServisi.Formuller)
                 _formulSecici.Properties.Items.Add(formul); // IBmrHesaplayici nesneleri; ToString() formül adını verir
             _formulSecici.SelectedIndex = 0;
-            _formulSecici.Width = Olcek.Px(180);
-            _formulSecici.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _formulSecici.Dock = DockStyle.Top;
             _formulSecici.SelectedIndexChanged += (_, _) =>
             {
                 // Çok biçimlilik: servis hangi formül sınıfı verilirse onunla hesaplar (bütün ekranlarda geçerli)
                 HesapAyarlari.BmrHesaplayici = (IBmrHesaplayici)_formulSecici.SelectedItem;
                 Yukle(Kullanici);
-            };
-            ust.Controls.AddRange(new Control[] { _baslik, formulEtiketi, _formulSecici });
-            ust.Resize += (_, _) =>
-            {
-                _formulSecici.Location = new Point(ust.Width - _formulSecici.Width, Olcek.Px(6));
-                formulEtiketi.Location = new Point(_formulSecici.Left - formulEtiketi.Width - Olcek.Px(8), Olcek.Px(12));
+                VeriDegistiBildir();
             };
 
-            // Kalori ilerleme çubuğu
-            var kaloriPaneli = new PanelControl { Dock = DockStyle.Top, Height = Olcek.Px(66), Padding = new Padding(Olcek.Px(14), Olcek.Px(8), Olcek.Px(14), Olcek.Px(8)) };
-            _kaloriMetni.Dock = DockStyle.Top;
-            _kaloriMetni.Appearance.Font = new Font("Segoe UI", 10.5f);
-            _kaloriCubugu.Dock = DockStyle.Top;
-            _kaloriCubugu.Height = Olcek.Px(24);
-            _kaloriCubugu.Properties.ShowTitle = true;
-            _kaloriCubugu.Properties.PercentView = true;
-            kaloriPaneli.Controls.Add(_kaloriCubugu);
-            kaloriPaneli.Controls.Add(_kaloriMetni);
+            tablo.Controls.Add(Deger("Kitle indeksi", _bki), 0, 0);
+            tablo.Controls.Add(Deger("Günlük enerji ihtiyacı", _ihtiyac), 1, 0);
+            tablo.Controls.Add(Deger("Son 7 gün ortalaman", _ortalama), 2, 0);
 
-            Controls.Add(GrafikleriHazirla());
-            Controls.Add(KartlariHazirla());
-            Controls.Add(Bosluk(DockStyle.Top));
-            Controls.Add(_uyari);
-            Controls.Add(kaloriPaneli);
-            Controls.Add(ust);
-        }
-
-        /// <summary>Üst satır güncel durum, alt satır hesaplanan değerler; pencere genişledikçe kartlar da genişler.</summary>
-        private Control KartlariHazirla()
-        {
-            BilgiKarti[] kartlar =
-            {
-                _kartKilo, _kartBki, _kartHedefKilo, _kartHedefKalori,
-                _kartBmr, _kartIhtiyac, _kartMakro, _kartOrtalama
-            };
-            var tablo = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 4, RowCount = 2, Height = Olcek.Px(2 * BilgiKarti.Yukseklik) };
-            for (int i = 0; i < 4; i++) tablo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
-            for (int i = 0; i < 2; i++) tablo.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
-            for (int i = 0; i < kartlar.Length; i++)
-            {
-                if (i % 4 == 3) kartlar[i].Margin = new Padding(0, 0, 0, kartlar[i].Margin.Bottom);
-                tablo.Controls.Add(kartlar[i], i % 4, i / 4);
-            }
+            // Bazal metabolizma: değerin yanında hesap formülü seçimi
+            var bmr = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Tema.Zemin };
+            var formulAlani = new Panel { Dock = DockStyle.Right, Width = Olcek.Px(142), BackColor = Tema.Zemin, Padding = new Padding(0, Olcek.Px(12), 0, 0) };
+            formulAlani.Controls.Add(_formulSecici);
+            bmr.Controls.Add(_bmr);
+            bmr.Controls.Add(Tema.Etiket("Bazal", 9.5f, renk: Tema.SolukMetin));
+            bmr.Controls.Add(formulAlani);
+            tablo.Controls.Add(bmr, 3, 0);
             return tablo;
         }
 
-        private Control GrafikleriHazirla()
+        private static Control Deger(string ad, LabelControl deger)
         {
-            var tablo = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
-            tablo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
-            tablo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
-            tablo.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-            _kiloGrafigi.Margin = new Padding(0, 0, Olcek.Px(10), 0);
-            _kaloriGrafigi.Margin = Padding.Empty;
-            tablo.Controls.Add(_kiloGrafigi, 0, 0);
-            tablo.Controls.Add(_kaloriGrafigi, 1, 0);
-            return tablo;
+            var alan = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Tema.Zemin };
+            alan.Controls.Add(deger);
+            alan.Controls.Add(Tema.Etiket(ad, 9.5f, renk: Tema.SolukMetin));
+            return alan;
         }
+
+        // ---------- Veri ----------
+
+        public override void TarihSec(DateTime tarih) => _gun = tarih.Date;
 
         protected override void VeriYukle()
         {
             if (Kullanici == null) return;
-            _baslik.Text = $"Merhaba, {Kullanici.Ad}";
+
+            _ogunBasligi.Text = _gun == DateTime.Today ? "Bugün yediklerin" : $"{_gun:d MMMM dddd} günü yediklerin";
+            var kayitlar = _ogunServisi.Gunluk(Kullanici.Id, _gun);
+            foreach (var kutu in _ogunler) kutu.Goster(kayitlar);
 
             var durum = _analiz.DurumGetir(Kullanici);
-            var bugun = _analiz.GunlukOzet(Kullanici, DateTime.Today);
             var olcumler = _olcumServisi.KullaniciyaGore(Kullanici.Id); // tarihe göre artan
             var hedef = _hedefServisi.AktifHedef(Kullanici.Id);
+            _grafik.Goster(olcumler, hedef);
 
-            _uyari.Text = durum.KaloriUyarisi;
+            _uyari.Text = durum.KaloriUyarisi ?? "";
             _uyari.Visible = durum.KaloriUyarisi != null;
-            _uyari.Appearance.ForeColor = Color.Firebrick;
 
-            if (durum.OlcumVar)
-            {
-                _kartKilo.Ayarla($"{durum.SonKilo:0.0} kg", KiloDegisimi(olcumler));
-                _kartBki.Ayarla($"{durum.Bki:0.0}", durum.BkiSinifi, BkiRengi(durum.Bki));
-                _kartBmr.Ayarla($"{durum.Bmr:0} kcal", durum.BmrFormulu);
-                _kartIhtiyac.Ayarla($"{durum.GunlukIhtiyac:0} kcal", "BMR × aktivite katsayısı");
-                _kartHedefKalori.Ayarla($"{durum.HedefKalori:0} kcal", durum.KaloriAciklamasi);
-            }
-            else
-            {
-                const string bos = "Ölçüm ekleyin";
-                _kartKilo.Ayarla("-", bos);
-                _kartBki.Ayarla("-", bos);
-                _kartBmr.Ayarla("-", bos);
-                _kartIhtiyac.Ayarla("-", bos);
-                _kartHedefKalori.Ayarla("-", bos);
-            }
+            _kilo.Text = durum.OlcumVar ? $"{durum.SonKilo:0.0} kg" : "-";
+            _kiloAciklama.Text = durum.OlcumVar ? KiloAciklamasi(olcumler, hedef) : "Kilonu ve değişimini görmek için ilk ölçümünü ekle.";
+            _bki.Text = durum.OlcumVar ? $"{durum.Bki:0.0}  {durum.BkiSinifi}" : "-";
+            _ihtiyac.Text = durum.OlcumVar ? $"{durum.GunlukIhtiyac:0} kcal" : "-";
+            _bmr.Text = durum.OlcumVar ? $"{durum.Bmr:0} kcal" : "-";
 
-            if (hedef != null)
-            {
-                var ilerleme = _analiz.IlerlemeHesapla(hedef);
-                string aciklama = durum.HedefeKalanKilo is not decimal kalan ? "Ölçüm ekleyin"
-                    : ilerleme.GuncelKilo is decimal g && hedef.UlasildiMi(g) ? "Hedefe ulaşıldı!"
-                    : hedef.SuresiDolduMu ? "Hedefin süresi doldu"
-                    : $"Kalan: {Math.Abs(kalan):0.0} kg  •  %{ilerleme.Yuzde ?? 0:0}  •  {ilerleme.KalanGun} gün";
-                _kartHedefKilo.Ayarla($"{hedef.HedefKiloKg:0.0} kg", aciklama);
-            }
-            else
-            {
-                _kartHedefKilo.Ayarla("-", "Aktif hedef yok");
-            }
-
-            _kartMakro.Ayarla($"{bugun.Protein:0} / {bugun.Karbonhidrat:0} / {bugun.Yag:0} g", "Protein / Karbonhidrat / Yağ");
-
-            // Grafikler ve haftalık ortalama (yalnızca kayıt girilen günler)
-            var baslangic = DateTime.Today.AddDays(1 - GrafikGunSayisi);
-            var kaloriler = _analiz.GunlukKaloriSerisi(Kullanici.Id, baslangic, DateTime.Today);
-            _kiloGrafigi.Goster(olcumler, hedef);
-            _kaloriGrafigi.Goster(baslangic, DateTime.Today, kaloriler, durum.HedefKalori);
-            if (kaloriler.Count > 0)
-                _kartOrtalama.Ayarla($"{kaloriler.Values.Average():0} kcal", $"{kaloriler.Count} günde kayıt var");
-            else
-                _kartOrtalama.Ayarla("-", "Öğün kaydı yok");
-
-            // İlerleme çubuğu
-            if (bugun.HedefKalori > 0)
-            {
-                _kaloriCubugu.Properties.Maximum = (int)bugun.HedefKalori;
-                _kaloriCubugu.Position = (int)Math.Min(bugun.ToplamKalori, bugun.HedefKalori);
-                _kaloriMetni.Text = bugun.KalanKalori >= 0
-                    ? $"Bugün {bugun.ToplamKalori:0} / {bugun.HedefKalori:0} kcal — {bugun.KalanKalori:0} kcal hakkınız kaldı"
-                    : $"Bugün {bugun.ToplamKalori:0} / {bugun.HedefKalori:0} kcal — hedefi {-bugun.KalanKalori:0} kcal aştınız";
-            }
-            else
-            {
-                _kaloriCubugu.Position = 0;
-                _kaloriMetni.Text = "Günlük kalori hedefi için önce bir ölçüm ekleyin.";
-            }
+            // Ortalama yalnızca kayıt girilen günlerden hesaplanır
+            var kaloriler = _analiz.GunlukKaloriSerisi(Kullanici.Id, DateTime.Today.AddDays(-6), DateTime.Today);
+            _ortalama.Text = kaloriler.Count > 0 ? $"{kaloriler.Values.Average():0} kcal" : "Kayıt yok";
         }
 
-        private static string KiloDegisimi(List<Olcum> olcumler)
+        private string KiloAciklamasi(List<Olcum> olcumler, Hedef? hedef)
         {
-            var son = olcumler[^1];
-            if (olcumler.Count == 1) return $"İlk ölçüm: {son.Tarih:dd.MM.yyyy}";
-            decimal fark = son.KiloKg - olcumler[0].KiloKg;
-            string degisim = fark == 0 ? "değişim yok" : $"{Math.Abs(fark):0.0} kg {(fark < 0 ? "verildi" : "alındı")}";
-            return $"{son.Tarih:dd.MM.yyyy}  •  toplam {degisim}";
-        }
+            decimal fark = olcumler[^1].KiloKg - olcumler[0].KiloKg;
+            string degisim = olcumler.Count < 2 ? "İlk ölçümün kaydedildi."
+                : fark == 0 ? "Başladığından beri kilon değişmedi."
+                : $"Başladığından beri {Math.Abs(fark):0.0} kg {(fark < 0 ? "verdin" : "aldın")}.";
+            if (hedef == null) return degisim + " Aktif bir hedefin yok.";
 
-        private static Color BkiRengi(decimal bki) => bki switch
-        {
-            < 18.5m => Color.DarkOrange,
-            < 25m => Color.SeaGreen,
-            < 30m => Color.DarkOrange,
-            _ => Color.Firebrick
-        };
+            HedefIlerlemesi i = _analiz.IlerlemeHesapla(hedef);
+            decimal guncel = olcumler[^1].KiloKg;
+            string durum = hedef.HedefTuru == HedefTuru.KiloKoru
+                    ? $"{hedef.HedefKiloKg:0.#} kg koruma hedefinde {(i.AraliktaMi ? "aralıktasın" : "aralığın dışındasın")}."
+                : hedef.UlasildiMi(guncel) ? $"{hedef.HedefKiloKg:0.#} kg hedefine ulaştın!"
+                : hedef.SuresiDolduMu ? "Hedefinin süresi doldu."
+                : $"{hedef.HedefKiloKg:0.#} kg hedefine {Math.Abs(guncel - hedef.HedefKiloKg):0.0} kg ve {i.KalanGun} gün kaldı.";
+            return $"{degisim} {durum}";
+        }
     }
 }

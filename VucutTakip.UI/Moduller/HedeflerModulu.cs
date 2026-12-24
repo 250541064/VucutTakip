@@ -268,6 +268,7 @@ namespace VucutTakip.UI.Moduller
                 _duzenlenenId = hedef.Id;
                 _takip.Sifirla();
                 VeriYukle();
+                VeriDegistiBildir();
             }
             catch (DogrulamaException ex)
             {
@@ -301,6 +302,7 @@ namespace VucutTakip.UI.Moduller
                 _duzenlenenId = 0;
                 _takip.Sifirla();
                 VeriYukle();
+                VeriDegistiBildir();
             }
             catch (Exception ex)
             {

@@ -88,7 +88,7 @@ namespace VucutTakip.UI.Moduller
             btnGeri.Click += (_, _) => _dtGun.DateTime = SeciliGun.AddDays(-1);
             btnIleri.Click += (_, _) => { if (SeciliGun < DateTime.Today) _dtGun.DateTime = SeciliGun.AddDays(1); };
             btnBugun.Click += (_, _) => _dtGun.DateTime = DateTime.Today;
-            _dtGun.EditValueChanged += (_, _) => { _duzenlenenId = 0; _takip.Sifirla(); Yukle(Kullanici); };
+            _dtGun.EditValueChanged += (_, _) => { _duzenlenenId = 0; _takip.Sifirla(); Yukle(Kullanici); TarihSecildiBildir(SeciliGun); };
 
             _lblOzet.Location = new Point(Olcek.Px(310), Olcek.Px(12));
             _lblOzet.Appearance.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
@@ -236,6 +236,21 @@ namespace VucutTakip.UI.Moduller
             else FormuTemizle();
         }
 
+        public override void TarihSec(DateTime tarih)
+        {
+            if (SeciliGun != tarih.Date) _dtGun.DateTime = tarih.Date;
+        }
+
+        /// <summary>Boş öğün formunu açar; öğün verilirse seçili gelir.</summary>
+        public void YeniKayitBaslat(OgunTuru? tur)
+        {
+            if (Kullanici == null || !_takip.VazgecilebilirMi()) return;
+            FormuTemizle();
+            if (tur != null) _cmbOgun.EditValue = tur.Value;
+            _takip.Sifirla();
+            _besinSecici.Focus();
+        }
+
         private void OzetiGuncelle(List<OgunKaydi> kayitlar)
         {
             var ozet = _analiz.GunlukOzet(Kullanici!, SeciliGun);
@@ -336,6 +351,7 @@ namespace VucutTakip.UI.Moduller
                 _duzenlenenId = 0; // kayıttan sonra yeni girişe hazır ol
                 _takip.Sifirla();
                 VeriYukle();
+                VeriDegistiBildir();
             }
             catch (DogrulamaException ex)
             {
@@ -369,6 +385,7 @@ namespace VucutTakip.UI.Moduller
                 _duzenlenenId = 0;
                 _takip.Sifirla();
                 VeriYukle();
+                VeriDegistiBildir();
             }
             catch (Exception ex)
             {

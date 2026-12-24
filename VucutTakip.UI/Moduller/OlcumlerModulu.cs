@@ -187,6 +187,12 @@ namespace VucutTakip.UI.Moduller
             SecileniFormaAktar();
         }
 
+        /// <summary>Boş ölçüm formunu açar.</summary>
+        public void YeniKayitBaslat()
+        {
+            if (Kullanici != null && _takip.VazgecilebilirMi()) FormuTemizle();
+        }
+
         private void SecileniFormaAktar()
         {
             if (_gorunum.GetFocusedRow() is not Olcum o) return;
@@ -258,6 +264,7 @@ namespace VucutTakip.UI.Moduller
                 _duzenlenenId = olcum.Id;
                 _takip.Sifirla();
                 VeriYukle();
+                VeriDegistiBildir();
             }
             catch (DogrulamaException ex)
             {
@@ -285,6 +292,7 @@ namespace VucutTakip.UI.Moduller
                 _duzenlenenId = 0;
                 _takip.Sifirla();
                 VeriYukle();
+                VeriDegistiBildir();
             }
             catch (Exception ex)
             {

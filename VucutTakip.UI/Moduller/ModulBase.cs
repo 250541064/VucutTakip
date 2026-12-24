@@ -17,11 +17,12 @@ namespace VucutTakip.UI.Moduller
         protected ModulBase()
         {
             Dock = DockStyle.Fill;
-            Padding = new Padding(Olcek.Px(12));
+            Padding = new Padding(Olcek.Px(20));
+            Appearance.BackColor = Tema.Zemin;
 
             _kullaniciYokEtiketi = new LabelControl
             {
-                Text = "Bu ekranı kullanmak için üst menüden bir kullanıcı seçin.\nHenüz kullanıcı yoksa \"Kullanıcılar\" ekranından ekleyebilirsiniz.",
+                Text = "Bu ekranı kullanmak için sol üstten bir kullanıcı seçin.\nHenüz kullanıcı yoksa \"Kullanıcılar\" ekranından ekleyebilirsiniz.",
                 Dock = DockStyle.Fill,
                 AutoSizeMode = LabelAutoSizeMode.None,
                 Visible = false
@@ -32,7 +33,7 @@ namespace VucutTakip.UI.Moduller
             Controls.Add(_kullaniciYokEtiketi);
         }
 
-        /// <summary>Şeritte ve durum çubuğunda görünen ekran adı.</summary>
+        /// <summary>Ekranın adı.</summary>
         public abstract string Baslik { get; }
 
         /// <summary>Ekran seçili bir kullanıcı olmadan çalışabiliyor mu?</summary>
@@ -42,6 +43,15 @@ namespace VucutTakip.UI.Moduller
 
         /// <summary>Kullanıcı listesini etkileyen bir değişiklik olduğunda ana forma haber verir.</summary>
         public event EventHandler? KullanicilarDegisti;
+
+        /// <summary>Sol paneldeki özeti etkileyen bir kayıt değiştiğinde ana forma haber verir.</summary>
+        public event EventHandler? VeriDegisti;
+
+        /// <summary>Ekranın kendi tarih kutusundan başka bir gün seçildiğinde sol panel de o güne geçer.</summary>
+        public event Action<DateTime>? TarihSecildi;
+
+        /// <summary>Sol panelde gün seçildiğinde çağrılır; güne bağlı ekranlar geçersiz kılar.</summary>
+        public virtual void TarihSec(DateTime tarih) { }
 
         public void Yukle(Kullanici? kullanici)
         {
@@ -89,6 +99,10 @@ namespace VucutTakip.UI.Moduller
             satir.MinSize = Olcek.Px(100, 48);
             satir.MaxSize = new Size(0, Olcek.Px(48));
         }
+
+        protected void VeriDegistiBildir() => VeriDegisti?.Invoke(this, EventArgs.Empty);
+
+        protected void TarihSecildiBildir(DateTime tarih) => TarihSecildi?.Invoke(tarih);
 
         protected void KullanicilarDegistiBildir() => KullanicilarDegisti?.Invoke(this, EventArgs.Empty);
     }
