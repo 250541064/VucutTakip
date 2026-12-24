@@ -157,12 +157,16 @@ namespace VucutTakip.UI.Moduller
                 Dock = DockStyle.Fill, Text = "Cevaplar tıbbi tavsiye değildir.", Font = AsistanYazisi.Al(9.5f),
                 ForeColor = Tema.SolukMetin, TextAlign = ContentAlignment.MiddleLeft
             });
-            var dugmeler = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = Color.White, Margin = Padding.Empty };
-            foreach (var dugme in new[] { _btnOnceki, _btnSonraki, _btnKopyala })
+            // Sabit sütunlar: gizlenip gösterilen düğmelerde WinForms ekleme sırasını koruyamıyor
+            var sirali = new[] { _btnOnceki, _btnSonraki, _btnKopyala };
+            var dugmeler = new TableLayoutPanel { Dock = DockStyle.Right, ColumnCount = sirali.Length, RowCount = 1, BackColor = Color.White, Width = sirali.Sum(d => d.UygunGenislik) };
+            dugmeler.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            for (int i = 0; i < sirali.Length; i++)
             {
-                dugme.Size = new Size(dugme.UygunGenislik, Olcek.Px(32));
-                dugme.Margin = Padding.Empty;
-                dugmeler.Controls.Add(dugme);
+                dugmeler.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, sirali[i].UygunGenislik));
+                sirali[i].Dock = DockStyle.Fill;
+                sirali[i].Margin = Padding.Empty;
+                dugmeler.Controls.Add(sirali[i], i, 0);
             }
             altSatir.Controls.Add(dugmeler);
 
