@@ -19,6 +19,7 @@ namespace VucutTakip.UI.Yardimcilar
         public static readonly Color SolukMetin = Color.FromArgb(77, 86, 120);
         public static readonly Color MaviUstuMetin = Color.FromArgb(223, 229, 255);
         public static readonly Color Cizgi = Color.FromArgb(223, 227, 241);
+        public static readonly Color MaviCizgi = Color.FromArgb(76, 105, 224); // mavi zemin üstündeki ayraçlar
         public static readonly Color HedefRengi = Color.FromArgb(138, 98, 0);
 
         private static readonly Dictionary<(float, FontStyle), Font> Yazilar = new();
@@ -34,16 +35,31 @@ namespace VucutTakip.UI.Yardimcilar
         public static void YuvarlakDoldur(Graphics g, Rectangle alan, int yaricap, Color renk)
         {
             if (alan.Width <= 0 || alan.Height <= 0) return;
+            using var yol = YuvarlakYol(alan, yaricap);
+            using var firca = new SolidBrush(renk);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.FillPath(firca, yol);
+        }
+
+        public static void YuvarlakCiz(Graphics g, Rectangle alan, int yaricap, Color renk, float kalinlik)
+        {
+            if (alan.Width <= 0 || alan.Height <= 0) return;
+            using var yol = YuvarlakYol(alan, yaricap);
+            using var kalem = new Pen(renk, kalinlik);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.DrawPath(kalem, yol);
+        }
+
+        private static GraphicsPath YuvarlakYol(Rectangle alan, int yaricap)
+        {
             int cap = Math.Min(yaricap * 2, Math.Min(alan.Width, alan.Height));
-            using var yol = new GraphicsPath();
+            var yol = new GraphicsPath();
             yol.AddArc(alan.X, alan.Y, cap, cap, 180, 90);
             yol.AddArc(alan.Right - cap, alan.Y, cap, cap, 270, 90);
             yol.AddArc(alan.Right - cap, alan.Bottom - cap, cap, cap, 0, 90);
             yol.AddArc(alan.X, alan.Bottom - cap, cap, cap, 90, 90);
             yol.CloseFigure();
-            using var firca = new SolidBrush(renk);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.FillPath(firca, yol);
+            return yol;
         }
 
         public static SimpleButton Dugme(string metin, Color zemin, Color yazi, float punto = 10.5f)

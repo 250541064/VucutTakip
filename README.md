@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" alt="VucutTakip logosu" width="96">
+
 # Akıllı Vücut Gelişim ve Beslenme Takip Sistemi (VucutTakip)
 
 Nesne Tabanlı Programlama dersi dönem projesi. Kullanıcının vücut ölçümlerini, öğünlerini ve kilo hedeflerini takip eden; kalori ihtiyacını hesaplayan, grafik ve rapor üreten, yapay zekâ destekli bir Windows masaüstü uygulaması.

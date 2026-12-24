@@ -7,6 +7,9 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>VucutTakip.UI</RootNamespace>
+    <ApplicationIcon>Varliklar\VucutTakip.ico</ApplicationIcon>
+    <Product>VucutTakip</Product>
+    <AssemblyTitle>VucutTakip</AssemblyTitle>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,8 +23,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Varliklar\VucutTakip.ico" LogicalName="VucutTakip.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Gizli ayar dosyası: repoya yüklenmez (.gitignore), çalışma klasörüne kopyalanır -->
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('appsettings.json')" />
+    <!-- Asistan ekranının yazı tipi: bilgisayarda kurulu olması gerekmez -->
+    <None Update="Yazilar\*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="appsettings.example.json" CopyToOutputDirectory="Never" />
   </ItemGroup>
 

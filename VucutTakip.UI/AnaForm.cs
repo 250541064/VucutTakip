@@ -20,6 +20,8 @@ namespace VucutTakip.UI
         private readonly UstMenu _menu = new();
         private readonly Panel _icerik = new() { Dock = DockStyle.Fill, BackColor = Tema.Zemin };
 
+        private readonly Panel _ayirac = new() { Dock = DockStyle.Left, Width = Olcek.Px(1), BackColor = Tema.MaviCizgi, Visible = false };
+
         // Modül adı → modül fabrikası ve oluşturulmuş modüller
         private readonly Dictionary<string, Func<ModulBase>> _fabrikalar = new();
         private readonly Dictionary<string, ModulBase> _moduller = new();
@@ -31,6 +33,8 @@ namespace VucutTakip.UI
         public AnaForm()
         {
             Text = "Akıllı Vücut Gelişim ve Beslenme Takip Sistemi";
+            using (var simge = typeof(AnaForm).Assembly.GetManifestResourceStream("VucutTakip.ico"))
+                if (simge != null) IconOptions.Icon = new Icon(simge);
             AutoScaleMode = AutoScaleMode.None; // ölçüler Olcek sınıfıyla uyarlanıyor
             Size = Olcek.Px(1360, 860);
             MinimumSize = Olcek.Px(1180, 760);
@@ -39,6 +43,7 @@ namespace VucutTakip.UI
 
             Controls.Add(_icerik);
             Controls.Add(_menu);
+            Controls.Add(_ayirac); // mavi ekranda sol panelle içeriği ayırır
             Controls.Add(_gunPaneli);
 
             ModulEkle(nameof(PanelModulu), "Özet", OzetOlustur);
@@ -89,6 +94,8 @@ namespace VucutTakip.UI
 
             _aktifModul = modul;
             _menu.Isaretle(ad);
+            _menu.MaviZeminKullan(modul.MaviZemin);
+            _ayirac.Visible = modul.MaviZemin;
             modul.TarihSec(_gunPaneli.Gun);
             modul.BringToFront();
             modul.Yukle(SeciliKullanici);

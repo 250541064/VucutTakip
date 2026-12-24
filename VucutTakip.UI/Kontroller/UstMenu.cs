@@ -8,6 +8,7 @@ namespace VucutTakip.UI.Kontroller
         private readonly List<(string Ad, string Metin)> _ogeler = new();
         private string? _secili;
         private int _uzerinde = -1;
+        private bool _mavi;
 
         /// <summary>Seçilen ekranın adını bildirir.</summary>
         public event Action<string>? EkranSecildi;
@@ -27,6 +28,14 @@ namespace VucutTakip.UI.Kontroller
 
         public void Isaretle(string ad) { _secili = ad; Invalidate(); }
 
+        /// <summary>Mavi zeminli ekranda menü de maviye döner.</summary>
+        public void MaviZeminKullan(bool mavi)
+        {
+            _mavi = mavi;
+            BackColor = mavi ? Tema.Mavi : Tema.Zemin;
+            Invalidate();
+        }
+
         private Rectangle OgeAlani(int sira)
         {
             int x = Padding.Left;
@@ -41,18 +50,19 @@ namespace VucutTakip.UI.Kontroller
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            using var kalem = new Pen(Tema.Cizgi);
+            using var kalem = new Pen(_mavi ? Tema.MaviCizgi : Tema.Cizgi);
             e.Graphics.DrawLine(kalem, Padding.Left, Height - 1, Width - Padding.Right, Height - 1);
 
+            Color belirgin = _mavi ? Color.White : Tema.Metin, soluk = _mavi ? Tema.MaviUstuMetin : Tema.SolukMetin;
             for (int i = 0; i < _ogeler.Count; i++)
             {
                 bool secili = _ogeler[i].Ad == _secili;
                 var alan = OgeAlani(i);
                 TextRenderer.DrawText(e.Graphics, _ogeler[i].Metin, Tema.Yazi(11f, secili ? FontStyle.Bold : FontStyle.Regular), alan,
-                    secili || i == _uzerinde ? Tema.Metin : Tema.SolukMetin,
+                    secili || i == _uzerinde ? belirgin : soluk,
                     TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
                 if (!secili) continue;
-                using var firca = new SolidBrush(Tema.Mavi);
+                using var firca = new SolidBrush(_mavi ? Tema.Sari : Tema.Mavi);
                 e.Graphics.FillRectangle(firca, alan.X, Height - Olcek.Px(3), alan.Width, Olcek.Px(3));
                 if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(e.Graphics, new Rectangle(alan.X - 4, Olcek.Px(12), alan.Width + 8, Height - Olcek.Px(24)));
             }

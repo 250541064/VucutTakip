@@ -16,7 +16,7 @@ namespace VucutTakip.UI.Moduller
         {
             Dock = DockStyle.Fill;
             Padding = new Padding(Olcek.Px(36), Olcek.Px(22), Olcek.Px(36), Olcek.Px(18));
-            Appearance.BackColor = Tema.Zemin;
+            Appearance.BackColor = MaviZemin ? Tema.Mavi : Tema.Zemin;
 
             _kullaniciYokEtiketi = new LabelControl
             {
@@ -26,7 +26,7 @@ namespace VucutTakip.UI.Moduller
                 Visible = false
             };
             _kullaniciYokEtiketi.Appearance.Font = Tema.Yazi(12f);
-            _kullaniciYokEtiketi.Appearance.ForeColor = Tema.SolukMetin;
+            _kullaniciYokEtiketi.Appearance.ForeColor = MaviZemin ? Color.White : Tema.SolukMetin;
             _kullaniciYokEtiketi.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
             _kullaniciYokEtiketi.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
             Controls.Add(_kullaniciYokEtiketi);
@@ -37,6 +37,9 @@ namespace VucutTakip.UI.Moduller
 
         /// <summary>Ekran seçili bir kullanıcı olmadan çalışabiliyor mu?</summary>
         protected virtual bool KullaniciGerekli => true;
+
+        /// <summary>Ekran, sol paneldeki maviyi bütün pencereye yayıyor mu? Üst menü de buna uyar.</summary>
+        public virtual bool MaviZemin => false;
 
         protected Kullanici? Kullanici { get; private set; }
 
