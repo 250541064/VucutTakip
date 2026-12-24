@@ -24,7 +24,7 @@ DevExpress'i ayrıca kurmak gerekmez; paketleri Visual Studio nuget.org'dan kend
 
 Veritabanı ilk açılışta örnek besin kataloğuyla birlikte kendiliğinden oluşur; SQL betiği çalıştırmak gerekmez. İlk iş olarak **Kullanıcılar** ekranından bir kullanıcı, sonra **Ölçümler** ekranından bir ölçüm ekleyin.
 
-**DevExpress lisans uyarısı:** Proje, DevExpress'in deneme sürümüyle geliştirildi. Derlerken `DX1000` / `DX1001` uyarısı ve çalışırken deneme penceresi görülebilir; PDF ve Excel çıktılarında da deneme notu bulunur. Lisans hatası alırsanız [DevExpress Download Manager](https://www.devexpress.com/DX1001)'dan ücretsiz 30 günlük deneme anahtarını indirip `%AppData%\DevExpress\DevExpress_License.txt` konumuna koyun.
+**DevExpress lisans uyarısı:** Proje, DevExpress'in deneme sürümüyle geliştirildi. Derlerken `DX1000` / `DX1001` uyarısı ve çalışırken deneme penceresi görülebilir; Excel çıktısında da deneme notu bulunur. Lisans hatası alırsanız [DevExpress Download Manager](https://www.devexpress.com/DX1001)'dan ücretsiz 30 günlük deneme anahtarını indirip `%AppData%\DevExpress\DevExpress_License.txt` konumuna koyun.
 
 ### Yapay zekâ asistanı (isteğe bağlı)
 
@@ -63,7 +63,7 @@ Diğer bütün ekranlar anahtar olmadan çalışır. Asistan için:
 
 ## Teknolojiler
 
-C# / .NET 10, Windows Forms, DevExpress WinForms 26.2, Entity Framework Core 10 (Code First, migration), SQL Server LocalDB, Google Gemini API, xUnit
+C# / .NET 10, Windows Forms, DevExpress WinForms 26.2, QuestPDF (PDF raporu, Community lisansı), Entity Framework Core 10 (Code First, migration), SQL Server LocalDB, Google Gemini API, xUnit
 
 ## Proje yapısı
 
