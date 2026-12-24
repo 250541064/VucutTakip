@@ -106,7 +106,7 @@ namespace VucutTakip.UI.Moduller
         }
 
         private void DurumuGoster() => _lblDurum.Text = _asistan.YapilandirildiMi
-            ? $"{_asistan.SaglayiciAdi}  •  Ölçüm, hedef ve öğün verileriniz ad-soyad olmadan gönderilir."
+            ? "Ölçüm, hedef ve öğün verileriniz yapay zekâ servisine ad-soyad olmadan gönderilir."
             : "Asistan için ücretsiz Gemini API anahtarı gerekir (kurulum: README). Diğer ekranlar anahtar olmadan çalışır.";
 
         private async Task SoruSor()
