@@ -14,11 +14,15 @@ namespace VucutTakip.Business.YapayZeka
     public class GeminiServisi : IYapayZekaServisi
     {
         private const string TemelAdres = "https://generativelanguage.googleapis.com/v1beta/models/";
-        private const string VarsayilanModel = "gemini-3.5-flash";
+        private const string VarsayilanModel = "gemini-3.5-flash-lite";
+
+        // Ücretsiz katmanda bir model yoğunken diğeri çalışabiliyor
+        private static readonly string[] YedekModeller = { "gemini-3.5-flash-lite", "gemini-3.5-flash" };
+        private static readonly TimeSpan YedekSuresi = TimeSpan.FromSeconds(10);
         private const int MaksimumGecmis = 20;
 
         // Uygulama boyunca tek HttpClient kullanılır (önerilen kullanım)
-        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
+        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(90) };
 
         private readonly string? _apiAnahtari;
         private readonly string _model;
@@ -30,7 +34,11 @@ namespace VucutTakip.Business.YapayZeka
             "vücut gelişimi asistanısın. Kullanıcının verdiği ölçüm, hedef ve beslenme verilerine dayanarak " +
             "kısa, anlaşılır ve uygulanabilir öneriler ver. Türk mutfağından örnekler kullan. " +
             "Tıbbi teşhis koyma, ilaç önerme; sağlık sorunu belirtisi görürsen doktora danışmasını öner. " +
-            "Aşırı düşük kalorili diyet önerme. Cevaplarını madde işaretleriyle ve en fazla 250 kelimeyle yaz.";
+            "Aşırı düşük kalorili diyet önerme. " +
+            "Cevabı en fazla 250 kelimeyle ve şu biçimde yaz: Önce bir iki cümlelik giriş paragrafı. " +
+            "Seçenek, öğün ya da adım varsa her biri için '## Kısa başlık' satırı ve altında '- ' ile başlayan kısa maddeler. " +
+            "Maddede miktar varsa sonuna ' | miktar' ekle; örnek: '- Bulgur pilavı | 4-5 kaşık'. " +
+            "Gerekirse en sonda başlıksız tek cümlelik bir ipucu. Selamlama, tablo, kalın yazı ve emoji kullanma.";
 
         public GeminiServisi()
         {
@@ -88,14 +96,28 @@ namespace VucutTakip.Business.YapayZeka
             if (!YapilandirildiMi)
                 throw new IslemException("Gemini API anahtarı tanımlı değil. appsettings.json dosyasındaki Gemini:ApiKey alanını doldurun.");
 
+            // Seçili model önce; gecikir ya da yoğunluk hatası verirse yedekler devreye girer, en sonda ilk model bir kez daha denenir
+            var modeller = YedekModeller.Prepend(_model).Distinct().Append(_model).ToList();
+            try
+            {
+                return await YedekliIstek.CalistirAsync(modeller, (model, durdur) => ModeleGonderAsync(model, icerik, durdur), YedekSuresi, iptal);
+            }
+            catch (GeciciServisHatasi ex)
+            {
+                throw new IslemException(ex.Message, ex);
+            }
+        }
+
+        private async Task<string> ModeleGonderAsync(string model, List<GeminiIcerik> icerik, CancellationToken iptal)
+        {
             var istek = new GeminiIstek
             {
                 SistemTalimati = new GeminiIcerik { Parcalar = { new GeminiParca { Metin = SistemTalimati } } },
                 Icerikler = icerik,
-                Ayarlar = new GeminiAyar { Sicaklik = 0.7, MaksimumToken = 8192 }
+                Ayarlar = new GeminiAyar { MaksimumToken = 8192, Dusunme = DusunmeAyari(model) }
             };
 
-            using var mesaj = new HttpRequestMessage(HttpMethod.Post, $"{TemelAdres}{_model}:generateContent")
+            using var mesaj = new HttpRequestMessage(HttpMethod.Post, $"{TemelAdres}{model}:generateContent")
             {
                 Content = JsonContent.Create(istek)
             };
@@ -108,11 +130,11 @@ namespace VucutTakip.Business.YapayZeka
             }
             catch (TaskCanceledException ex) when (!iptal.IsCancellationRequested)
             {
-                throw new IslemException("Yapay zeka servisi zamanında yanıt vermedi. Tekrar deneyin.", ex);
+                throw new GeciciServisHatasi("Yapay zeka servisi zamanında yanıt vermedi. Tekrar deneyin.", ex);
             }
             catch (HttpRequestException ex)
             {
-                throw new IslemException("Yapay zeka servisine bağlanılamadı. İnternet bağlantınızı kontrol edin.", ex);
+                throw new GeciciServisHatasi("Yapay zeka servisine bağlanılamadı. İnternet bağlantınızı kontrol edin.", ex);
             }
 
             using (yanit)
@@ -120,7 +142,10 @@ namespace VucutTakip.Business.YapayZeka
                 string govde = await yanit.Content.ReadAsStringAsync(iptal);
 
                 if (!yanit.IsSuccessStatusCode)
-                    throw new IslemException(HataMesaji(yanit.StatusCode, govde));
+                {
+                    string mesajMetni = HataMesaji(yanit.StatusCode, govde);
+                    throw GeciciMi(yanit.StatusCode) ? new GeciciServisHatasi(mesajMetni) : new IslemException(mesajMetni);
+                }
 
                 try
                 {
@@ -139,6 +164,16 @@ namespace VucutTakip.Business.YapayZeka
             }
         }
 
+        /// <summary>
+        /// Beslenme sorularında uzun düşünme gerekmez; düşük düzey cevabı hızlandırır (lite modeller zaten en az düzeydedir).
+        /// Ayar yalnızca Gemini 3 ailesinde geçerli, başka modele gönderilirse istek reddedilir.
+        /// </summary>
+        private static GeminiDusunme? DusunmeAyari(string model) => model.StartsWith("gemini-3") && !model.Contains("lite") ? new GeminiDusunme { Duzey = "LOW" } : null;
+
+        /// <summary>Başka modelle ya da biraz sonra düzelebilecek yanıtlar (model bulunamadı, sınır doldu, sunucu yoğun).</summary>
+        private static bool GeciciMi(HttpStatusCode kod) =>
+            kod is HttpStatusCode.NotFound or HttpStatusCode.TooManyRequests || (int)kod >= 500;
+
         private static string HataMesaji(HttpStatusCode kod, string govde) => kod switch
         {
             HttpStatusCode.BadRequest when govde.Contains("API_KEY", StringComparison.OrdinalIgnoreCase)
@@ -149,6 +184,8 @@ namespace VucutTakip.Business.YapayZeka
                 => "Gemini model adı bulunamadı. appsettings.json içindeki Gemini:Model değerini kontrol edin.",
             HttpStatusCode.TooManyRequests
                 => "Yapay zeka kullanım sınırına ulaşıldı. Bir dakika bekleyip tekrar deneyin.",
+            HttpStatusCode.ServiceUnavailable
+                => "Yapay zeka servisi şu an çok yoğun. Biraz sonra tekrar deneyin.",
             _ => $"Yapay zeka servisi hata döndürdü ({(int)kod})."
         };
 
@@ -179,8 +216,16 @@ namespace VucutTakip.Business.YapayZeka
 
         private class GeminiAyar
         {
-            [JsonPropertyName("temperature")] public double Sicaklik { get; set; }
             [JsonPropertyName("maxOutputTokens")] public int MaksimumToken { get; set; }
+
+            [JsonPropertyName("thinkingConfig")]
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            public GeminiDusunme? Dusunme { get; set; }
+        }
+
+        private class GeminiDusunme
+        {
+            [JsonPropertyName("thinkingLevel")] public string Duzey { get; set; } = "";
         }
 
         private class GeminiYanit
