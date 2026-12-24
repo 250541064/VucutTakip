@@ -2,7 +2,7 @@
 
 Nesne Tabanlı Programlama dersi dönem projesi. Kullanıcının vücut ölçümlerini, öğünlerini ve kilo hedeflerini takip eden; kalori ihtiyacını hesaplayan, grafik ve rapor üreten, yapay zekâ destekli bir Windows masaüstü uygulaması.
 
-![Özet panel](docs/ekranlar/ozet-panel.png)
+![Özet](docs/ekranlar/ozet-panel.png)
 
 ## Kurulum ve çalıştırma
 
@@ -47,7 +47,7 @@ Diğer bütün ekranlar anahtar olmadan çalışır. Asistan için:
 
 ## Özellikler
 
-- **Özet panel:** güncel kilo, BKİ, günlük enerji ihtiyacı, kalori hedefi; kilo ve son 7 gün kalori grafikleri
+- **Özet:** seçilen günün öğünleri ve kalan kalorisi, kilo grafiği, BKİ ve günlük enerji ihtiyacı
 - **Kullanıcılar, ölçümler, öğünler, besinler, hedefler:** ekleme, listeleme, güncelleme, silme ve doğrulama
 - **Kalori planı:** Mifflin–St Jeor veya Harris–Benedict formülü; hedefe ve süreye göre, güvenli sınırlar içinde
 - **Raporlar:** tarih aralığı özeti, iki ölçümü karşılaştırma, Excel ve PDF çıktısı
