@@ -1,5 +1,6 @@
 using DevExpress.Utils;
 using DevExpress.XtraCharts;
+using VucutTakip.UI.Yardimcilar;
 
 namespace VucutTakip.UI.Kontroller
 {
@@ -44,9 +45,9 @@ namespace VucutTakip.UI.Kontroller
             diyagram.AxisY.ConstantLines.Clear();
             if (hedefKalori > 0)
             {
-                var cizgi = new ConstantLine("Hedef", (double)hedefKalori) { ShowInLegend = false, Color = KiloGrafigi.HedefRengi };
+                var cizgi = new ConstantLine("Hedef", (double)hedefKalori) { ShowInLegend = false, Color = Tema.HedefRengi };
                 cizgi.Title.Text = $"Bugünkü hedef: {hedefKalori:0} kcal";
-                cizgi.Title.TextColor = KiloGrafigi.HedefRengi;
+                cizgi.Title.TextColor = Tema.HedefRengi;
                 cizgi.LineStyle.DashStyle = DashStyle.Dash;
                 diyagram.AxisY.ConstantLines.Add(cizgi);
             }

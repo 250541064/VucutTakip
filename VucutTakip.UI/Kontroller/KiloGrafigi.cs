@@ -1,22 +1,22 @@
 using DevExpress.Utils;
 using DevExpress.XtraCharts;
 using VucutTakip.Entities.Entities;
+using VucutTakip.UI.Yardimcilar;
 
 namespace VucutTakip.UI.Kontroller
 {
     /// <summary>Kilo ölçümlerini çizgi grafikte, aktif hedefi yatay kesikli çizgiyle gösterir.</summary>
     public class KiloGrafigi : ChartControl
     {
-        /// <summary>Hedef çizgisinin açık ve koyu temada okunan ortak rengi.</summary>
-        public static readonly Color HedefRengi = Color.FromArgb(0, 150, 90);
-
         private const int EtiketSiniri = 12; // daha çok ölçümde etiketler üst üste biner
 
-        public KiloGrafigi()
+        public KiloGrafigi(bool baslikli = true)
         {
             Dock = DockStyle.Fill;
             Legend.Visibility = DefaultBoolean.False;
-            Titles.Add(new ChartTitle { Text = "Kilo değişimi", Font = new Font("Segoe UI", 11f, FontStyle.Bold) });
+            BackColor = Tema.Zemin;
+            BorderOptions.Visibility = DefaultBoolean.False;
+            if (baslikli) Titles.Add(new ChartTitle { Text = "Kilo değişimi", Font = new Font("Segoe UI", 11f, FontStyle.Bold) });
             EmptyChartText.Text = "Henüz ölçüm yok";
 
             var seri = new Series("Kilo", ViewType.Line)
@@ -30,7 +30,18 @@ namespace VucutTakip.UI.Kontroller
             if (seri.View is LineSeriesView cizgi)
             {
                 cizgi.MarkerVisibility = DefaultBoolean.True;
-                cizgi.LineMarkerOptions.Size = 8;
+                cizgi.LineMarkerOptions.Size = 11;
+                cizgi.Color = Tema.Mavi;
+                cizgi.LineStyle.Thickness = 4;
+            }
+            if (seri.Label is PointSeriesLabel etiket)
+            {
+                etiket.Angle = 90; // değer noktanın üstünde
+                etiket.LineLength = 6;
+                etiket.LineVisibility = DefaultBoolean.False;
+                etiket.Border.Visibility = DefaultBoolean.False;
+                etiket.BackColor = Color.Transparent;
+                etiket.TextColor = Tema.Metin;
             }
             Series.Add(seri);
 
@@ -55,9 +66,9 @@ namespace VucutTakip.UI.Kontroller
             var degerler = olcumler.Select(o => o.KiloKg).ToList();
             if (hedef != null)
             {
-                var cizgi = new ConstantLine("Hedef", hedef.HedefKiloKg) { ShowInLegend = false, Color = HedefRengi };
+                var cizgi = new ConstantLine("Hedef", hedef.HedefKiloKg) { ShowInLegend = false, Color = Tema.HedefRengi };
                 cizgi.Title.Text = $"Hedef: {hedef.HedefKiloKg:0.0} kg";
-                cizgi.Title.TextColor = HedefRengi;
+                cizgi.Title.TextColor = Tema.HedefRengi;
                 cizgi.LineStyle.DashStyle = DashStyle.Dash;
                 diyagram.AxisY.ConstantLines.Add(cizgi);
                 degerler.Add(hedef.HedefKiloKg);
