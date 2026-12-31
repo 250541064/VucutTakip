@@ -4,6 +4,8 @@
 
 Nesne Tabanlı Programlama dersi dönem projesi. Kullanıcının vücut ölçümlerini, öğünlerini ve kilo hedeflerini takip eden; kalori ihtiyacını hesaplayan, grafik ve rapor üreten, yapay zekâ destekli bir Windows masaüstü uygulaması.
 
+**[Proje raporu (PDF)](docs/VucutTakip-Proje-Raporu.pdf)**: veritabanı şeması, sınıf diyagramları, ekranlar ve karşılaşılan zorluklar.
+
 ![Özet](docs/ekranlar/ozet-panel.png)
 
 ## Kurulum ve çalıştırma
